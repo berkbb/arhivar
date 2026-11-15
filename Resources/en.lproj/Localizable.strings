@@ -199,9 +199,9 @@
 "aboutPoweredBy" = "Powered by 7-Zip %@";
 "aboutEngineCredit" = "7-Zip is © Igor Pavlov, distributed under the GNU LGPL with the unRAR license restriction.";
 "aboutLicense" = "7-Zip License";
-"aboutAppLicense" = "Arhivar License (GPL-3.0)";
+"aboutAppLicense" = "Arhivar License";
 "aboutNotices" = "Third-Party Notices";
-"aboutCopyright" = "© %@ Babadogan Tech and Edu";
+"aboutCopyright" = "© %@ Babadogan Tech and Edu. All rights reserved.";
 "unknown" = "unknown";
 "settingsSandbox" = "Run the 7-Zip engine in a sandbox (recommended)";
 "settingsSandboxNote" = "7zz cannot use the network, can write only to the target folder and cannot read private folders such as ~/.ssh or Keychains while reading an archive.";

@@ -199,9 +199,9 @@
 "aboutPoweredBy" = "Bazat pe 7-Zip %@";
 "aboutEngineCredit" = "7-Zip este © Igor Pavlov, distribuit sub licența GNU LGPL cu restricția de licență unRAR.";
 "aboutLicense" = "Licența 7-Zip";
-"aboutAppLicense" = "Licența Arhivar (GPL-3.0)";
+"aboutAppLicense" = "Licența Arhivar";
 "aboutNotices" = "Notificări terți";
-"aboutCopyright" = "© %@ Babadogan Tech and Edu";
+"aboutCopyright" = "© %@ Babadogan Tech and Edu. Toate drepturile rezervate.";
 "unknown" = "necunoscut";
 "settingsSandbox" = "Rulează motorul 7-Zip izolat (recomandat)";
 "settingsSandboxNote" = "7zz nu poate folosi rețeaua, poate scrie doar în dosarul țintă și nu poate citi dosare private precum ~/.ssh sau Keychains în timp ce citește o arhivă.";

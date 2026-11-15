@@ -199,9 +199,9 @@
 "aboutPoweredBy" = "7-Zip %@ ile güçlendirilmiştir";
 "aboutEngineCredit" = "7-Zip © Igor Pavlov; GNU LGPL ve unRAR lisans kısıtlaması altında dağıtılır.";
 "aboutLicense" = "7-Zip Lisansı";
-"aboutAppLicense" = "Arhivar Lisansı (GPL-3.0)";
+"aboutAppLicense" = "Arhivar Lisansı";
 "aboutNotices" = "Üçüncü Taraf Bildirimleri";
-"aboutCopyright" = "© %@ Babadogan Tech and Edu";
+"aboutCopyright" = "© %@ Babadogan Tech and Edu. Tüm hakları saklıdır.";
 "unknown" = "bilinmiyor";
 "settingsSandbox" = "7-Zip motorunu yalıtılmış çalıştır (önerilir)";
 "settingsSandboxNote" = "7zz ağa çıkamaz, yalnızca hedef klasöre yazabilir ve arşiv okurken ~/.ssh ya da Anahtar Zinciri gibi özel klasörleri okuyamaz.";

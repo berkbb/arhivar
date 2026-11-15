@@ -39,33 +39,54 @@ struct AboutView: View {
             }
 
             GlassEffectContainer(spacing: 8) {
-                VStack(spacing: 8) {
-                    HStack(spacing: 8) {
-                        Button(settings.t(.menuWebsite), systemImage: "globe") { openURL(AppLinks.website) }
-                        Button(settings.t(.menuManual), systemImage: "book") { model.openManual() }
-                        Button(settings.t(.aboutRepository), systemImage: "chevron.left.forwardslash.chevron.right") { openURL(AppLinks.repository) }
-                    }
-                    HStack(spacing: 8) {
-                        ForEach(LicenseDocument.allCases) { document in
-                            Button(settings.t(document.title), systemImage: document.systemImage) { showLicense(document) }
-                        }
-                    }
-                }
-                .buttonStyle(.glass)
-                .controlSize(.small)
+                Self.buttonGrid(
+                    settings: settings,
+                    openWebsite: { openURL(AppLinks.website) },
+                    openManual: { model.openManual() },
+                    openRepository: { openURL(AppLinks.repository) },
+                    openLicense: { showLicense($0) }
+                )
             }
 
             Text(settings.t(.aboutCopyright, AppInfo.currentYear))
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }
-        .padding(.horizontal, 30)
+        .padding(.horizontal, Self.horizontalPadding)
         .padding(.top, 34)
         .padding(.bottom, 24)
-        .frame(width: 500)
+        .frame(width: Self.windowWidth)
         .containerBackground(.thickMaterial, for: .window)
         .windowMinimizeBehavior(.disabled)
         .sheet(item: $license) { LicenseViewerSheet(item: $0) }
+    }
+
+    static let windowWidth: CGFloat = 500
+    static let horizontalPadding: CGFloat = 30
+    static var contentWidth: CGFloat { windowWidth - (horizontalPadding * 2) }
+
+    static func buttonGrid(
+        settings: AppSettings,
+        openWebsite: @escaping () -> Void = {},
+        openManual: @escaping () -> Void = {},
+        openRepository: @escaping () -> Void = {},
+        openLicense: @escaping (LicenseDocument) -> Void = { _ in }
+    ) -> some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Button(settings.t(.menuWebsite), systemImage: "globe", action: openWebsite)
+                Button(settings.t(.menuManual), systemImage: "book", action: openManual)
+                Button(settings.t(.aboutRepository), systemImage: "chevron.left.forwardslash.chevron.right", action: openRepository)
+            }
+            HStack(spacing: 8) {
+                ForEach(LicenseDocument.allCases) { document in
+                    Button(settings.t(document.title), systemImage: document.systemImage) { openLicense(document) }
+                }
+            }
+        }
+        .buttonStyle(.glass)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     /// Lisans uygulama içinde salt okunur açılır; dosya bulunamazsa (yalnızca 7-Zip için) resmî sayfası açılır.

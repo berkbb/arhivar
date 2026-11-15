@@ -120,4 +120,22 @@ struct LicenseViewerTests {
             window.close()
         }
     }
+
+    /// Hakkında penceresindeki düğme satırları üç dilde de (tr, en, ro) pencere genişliğine (500 - 2×30 = 440 pt)
+    /// kısaltılmadan sığmalıdır.
+    @Test(arguments: [AppLanguage.tr, .en, .ro])
+    func aboutButtonsFitWithoutTruncationInEveryLanguage(language: AppLanguage) throws {
+        _ = NSApplication.shared
+        let suiteName = "ArhivarAboutTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let resourceBundle = try #require(Bundle(url: packageRoot.appendingPathComponent("Resources")))
+        let settings = AppSettings(defaults: defaults, bundle: resourceBundle)
+        settings.language = language
+        #expect(settings.t(.aboutAppLicense) != LKey.aboutAppLicense.rawValue)
+
+        let buttonHost = NSHostingView(rootView: AboutView.buttonGrid(settings: settings))
+        buttonHost.layoutSubtreeIfNeeded()
+        #expect(buttonHost.fittingSize.width <= AboutView.contentWidth, "\(language.rawValue)")
+    }
 }

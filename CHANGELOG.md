@@ -5,6 +5,16 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+## [1.7.1] — 2026-11-28
+
+### Changed
+
+- **In-app verified update download:** when a newer release is found, Arhivar now downloads the `.dmg` itself (`AppUpdateChecker.downloadAndVerify(release:)`) instead of sending the browser to the release page. The file is moved to the Downloads folder only after its SHA-256 matches `SHA256SUMS.txt` and its Ed25519 signature (`.dmg.sig`) verifies against the `ArhivarUpdatePublicEDKey` embedded in `Info.plist`; a mismatch, a missing embedded key, an HTTP error or a release without verification files rejects the download. Settings › Advanced shows the progress, the verified digest, **Open Downloaded Disk Image** and **Show in Finder**; **Open in Browser** remains available. Because Arhivar downloads the file itself, the disk image carries no `com.apple.quarantine` attribute, so this verification is the integrity check. Localized in English, Turkish and Romanian. Tests: `AppUpdateTests`, `AppModelTests`.
+
+### Fixed
+
+- **Finder services bring Arhivar to the front:** macOS 14 and later may decline `activate()` while Finder is the frontmost app, so a service request (Extract Here, Compress, Open) could leave the Arhivar window behind Finder. The service handlers now also re-open Arhivar's own bundle through Launch Services with `activates = true`, and the main window is ordered front again for about two seconds while SwiftUI is still creating it on a cold launch.
+
 ## [1.7.0] — 2026-11-14
 
 ### Added

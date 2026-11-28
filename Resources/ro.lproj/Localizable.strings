@@ -212,6 +212,12 @@
 "appUpdateUpToDate" = "Arhivar este actualizat (%@).";
 "appUpdateDownload" = "Descarcă";
 "appUpdateNoReleases" = "Încă nu există o versiune publică Arhivar pe GitHub.";
+"appUpdateDownloadAndVerify" = "Descarcă și verifică (Ed25519)";
+"appUpdateOpenInBrowser" = "Deschide în browser";
+"appUpdateDownloading" = "Se descarcă versiunea și se verifică semnătura criptografică…";
+"appUpdateVerifiedSuccess" = "Verificat SHA-256 și Ed25519 (%1$@): %2$@";
+"appUpdateVerifyFailed" = "Verificarea actualizării a eșuat: %1$@";
+"appUpdateOpenInstaller" = "Deschide imaginea de disc descărcată";
 "menuCheckAppUpdates" = "Caută actualizări Arhivar…";
 "consentTitle" = "Cauți actualizări automat?";
 "consentMessage" = "La pornire, Arhivar poate întreba GitHub dacă există versiuni noi de Arhivar și 7-Zip. Se cere doar lista publică de versiuni; nu se trimit date personale. Poți schimba asta oricând în Setări › Avansat.";

@@ -172,8 +172,16 @@ struct UpdateBanner: View {
                 Text(settings.t(.appUpdateAvailable, release.version, AppInfo.version))
                     .font(.callout)
                 Spacer(minLength: 8)
-                Button(settings.t(.appUpdateDownload)) { model.openAppDownload() }
+                if release.canDownloadAndVerify {
+                    Button(settings.t(.appUpdateDownloadAndVerify)) {
+                        Task { await model.downloadAndVerifyAppUpdate(release: release) }
+                    }
                     .buttonStyle(.glassProminent)
+                    .disabled(model.updateDownloadState == .downloading)
+                } else {
+                    Button(settings.t(.appUpdateDownload)) { model.openAppDownload() }
+                        .buttonStyle(.glassProminent)
+                }
             }
             .padding(14)
             .frame(maxWidth: 520)

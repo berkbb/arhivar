@@ -332,6 +332,31 @@ struct AppModelTests {
         #expect(fixture.defaults.bool(forKey: "updateConsentAsked"))
     }
 
+    @Test func failedUpdateVerificationIsReportedAndNothingIsOpened() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let page = URL(string: "https://github.com/berkbb/arhivar-mac-universal/releases/tag/v9.9.0")!
+        let release = AppRelease(version: "9.9.0", pageURL: page, downloadURL: page, signatureURL: page)
+
+        await fixture.model.downloadAndVerifyAppUpdate(release: release) { _ in
+            throw AppUpdateChecker.VerifiedDownloadError.signatureInvalid
+        }
+        guard case .failed(let detail) = fixture.model.updateDownloadState else {
+            Issue.record("expected a failed download state, got \(fixture.model.updateDownloadState)")
+            return
+        }
+        #expect(detail == AppUpdateChecker.VerifiedDownloadError.signatureInvalid.localizedDescription)
+        #expect(fixture.model.alert?.message.contains(detail) == true)
+
+        // Sürüm bilinmiyorsa hiçbir şey indirilmez.
+        fixture.model.updateDownloadState = .idle
+        await fixture.model.downloadAndVerifyAppUpdate { _ in
+            Issue.record("a download started without an available release")
+            throw AppUpdateChecker.VerifiedDownloadError.noDownloadURL
+        }
+        #expect(fixture.model.updateDownloadState == .idle)
+    }
+
     @Test func secondLaunchDoesNotAskAgain() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }

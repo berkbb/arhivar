@@ -212,6 +212,12 @@
 "appUpdateUpToDate" = "Arhivar güncel (%@).";
 "appUpdateDownload" = "İndir";
 "appUpdateNoReleases" = "GitHub’da henüz herkese açık bir Arhivar sürümü bulunamadı.";
+"appUpdateDownloadAndVerify" = "İndir ve Doğrula (Ed25519)";
+"appUpdateOpenInBrowser" = "Tarayıcıda Aç";
+"appUpdateDownloading" = "Sürüm dosyası indiriliyor ve kriptografik imza denetleniyor…";
+"appUpdateVerifiedSuccess" = "SHA-256 ve Ed25519 doğrulandı (%1$@): %2$@";
+"appUpdateVerifyFailed" = "Güncelleme doğrulaması başarısız: %1$@";
+"appUpdateOpenInstaller" = "İndirilen Disk Kalıbını Aç";
 "menuCheckAppUpdates" = "Arhivar Güncellemelerini Denetle…";
 "consentTitle" = "Güncellemeler otomatik denetlensin mi?";
 "consentMessage" = "Arhivar açılışta GitHub’a Arhivar ve 7-Zip’in yeni sürümü olup olmadığını sorabilir. Yalnızca herkese açık sürüm listesi istenir; kişisel veri gönderilmez. Bunu daha sonra Ayarlar › Gelişmiş bölümünden değiştirebilirsiniz.";

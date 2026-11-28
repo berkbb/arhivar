@@ -212,6 +212,12 @@
 "appUpdateUpToDate" = "Arhivar is up to date (%@).";
 "appUpdateDownload" = "Download";
 "appUpdateNoReleases" = "No public Arhivar release was found on GitHub yet.";
+"appUpdateDownloadAndVerify" = "Download & Verify (Ed25519)";
+"appUpdateOpenInBrowser" = "Open in Browser";
+"appUpdateDownloading" = "Downloading the release and verifying its cryptographic signature…";
+"appUpdateVerifiedSuccess" = "Verified SHA-256 & Ed25519 (%1$@): %2$@";
+"appUpdateVerifyFailed" = "Update verification failed: %1$@";
+"appUpdateOpenInstaller" = "Open Downloaded Disk Image";
 "menuCheckAppUpdates" = "Check for Arhivar Updates…";
 "consentTitle" = "Check for updates automatically?";
 "consentMessage" = "At launch, Arhivar can ask GitHub whether new versions of Arhivar and 7-Zip are available. Only the public release list is requested; no personal data is sent. You can change this later in Settings › Advanced.";

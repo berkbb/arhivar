@@ -122,6 +122,7 @@ public enum LKey: String, CaseIterable, Sendable {
     case progressUpdating, progressCancelling, toastUpdated, readOnlyArchive, readOnlyLocation
     case openRiskyTitle, openRiskyMessage, openAnyway, deceptiveNameReason, deceptiveNameHelp
     case appUpdateSection, appUpdateAvailable, appUpdateUpToDate, appUpdateDownload, appUpdateNoReleases, menuCheckAppUpdates
+    case appUpdateDownloadAndVerify, appUpdateOpenInBrowser, appUpdateDownloading, appUpdateVerifiedSuccess, appUpdateVerifyFailed, appUpdateOpenInstaller
     case consentTitle, consentMessage, consentAllow, consentDeny, aboutRepository
     case errorDiskSpace, errorDiskFilling
     case settingsSandbox, settingsSandboxNote

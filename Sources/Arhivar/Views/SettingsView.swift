@@ -203,11 +203,21 @@ private struct AdvancedSettingsView: View {
                         Task { await model.checkForAppUpdate(interactive: false) }
                     }
                     .disabled(model.appUpdateState == .checking)
-                    if case .available = model.appUpdateState {
-                        Button(settings.t(.appUpdateDownload)) { model.openAppDownload() }
+                    if case .available(let release) = model.appUpdateState {
+                        if release.canDownloadAndVerify {
+                            Button(settings.t(.appUpdateDownloadAndVerify)) {
+                                Task { await model.downloadAndVerifyAppUpdate(release: release) }
+                            }
                             .buttonStyle(.glassProminent)
+                            .disabled(model.updateDownloadState == .downloading)
+                            Button(settings.t(.appUpdateOpenInBrowser)) { model.openAppDownload() }
+                        } else {
+                            Button(settings.t(.appUpdateDownload)) { model.openAppDownload() }
+                                .buttonStyle(.glassProminent)
+                        }
                     }
                 }
+                updateDownloadStatus
                 // Arhivar ve 7-Zip için ortak açılış denetimi; elle değiştirmek de izin yanıtı sayılır.
                 Toggle(settings.t(.updateAutoCheck), isOn: $settings.checkUpdatesAtLaunch)
                     .onChange(of: settings.checkUpdatesAtLaunch) { settings.updateConsentAsked = true }
@@ -315,6 +325,41 @@ private struct AdvancedSettingsView: View {
         case .failed(let message):
             Label(message, systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
+        }
+    }
+
+    @ViewBuilder
+    private var updateDownloadStatus: some View {
+        switch model.updateDownloadState {
+        case .idle:
+            EmptyView()
+        case .downloading:
+            Label { Text(settings.t(.appUpdateDownloading)) } icon: { ProgressView().controlSize(.small) }
+        case .verified(let result):
+            VStack(alignment: .leading, spacing: 6) {
+                Label(
+                    settings.t(.appUpdateVerifiedSuccess, String(result.sha256.prefix(12)), result.fileURL.lastPathComponent),
+                    systemImage: "checkmark.seal.fill"
+                )
+                .font(.footnote)
+                .foregroundStyle(.green)
+                .textSelection(.enabled)
+                HStack(spacing: 8) {
+                    Button(settings.t(.appUpdateOpenInstaller), systemImage: "arrow.up.forward.app") {
+                        model.openVerifiedUpdate(result.fileURL)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .controlSize(.small)
+                    Button(settings.t(.buttonShowInFinder), systemImage: "folder") {
+                        model.revealVerifiedUpdate(result.fileURL)
+                    }
+                    .controlSize(.small)
+                }
+            }
+        case .failed(let message):
+            Label(settings.t(.appUpdateVerifyFailed, message), systemImage: "xmark.octagon.fill")
+                .font(.footnote)
+                .foregroundStyle(.red)
         }
     }
 

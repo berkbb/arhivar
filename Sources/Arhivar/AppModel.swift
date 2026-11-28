@@ -359,10 +359,19 @@ final class AppModel {
         openMainWindowAction()
         guard activating else { return }
         // Etkinleştirme reddedilse bile pencere öne gelsin.
-        DispatchQueue.main.async {
-            (NSApp?.windows ?? [])
-                .filter { $0.canBecomeMain && $0.isVisible }
-                .forEach { $0.orderFrontRegardless() }
+        DispatchQueue.main.async { self.orderMainWindowFront() }
+    }
+
+    /// Soğuk açılışta ya da pencere kapalıyken SwiftUI penceresi henüz oluşmamış olabilir; yaklaşık 2 sn boyunca yeniden dener.
+    private func orderMainWindowFront(attempt: Int = 0) {
+        let windows = (NSApp?.windows ?? []).filter { $0.canBecomeMain && $0.isVisible }
+        guard windows.isEmpty else {
+            windows.forEach { $0.orderFrontRegardless() }
+            return
+        }
+        guard attempt < 16 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+            self.orderMainWindowFront(attempt: attempt + 1)
         }
     }
 

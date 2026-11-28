@@ -11,6 +11,7 @@ final class FinderServices: NSObject {
         let urls = fileURLs(from: pasteboard)
         guard !urls.isEmpty else { return }
         onUserRequest()
+        requestActivationFromBackground()
         AppModel.shared.presentMainWindow()
         AppModel.shared.extractHere(urls)
     }
@@ -20,6 +21,7 @@ final class FinderServices: NSObject {
         let urls = fileURLs(from: pasteboard)
         guard !urls.isEmpty else { return }
         onUserRequest()
+        requestActivationFromBackground()
         AppModel.shared.presentMainWindow()
         AppModel.shared.beginCreate(sources: urls)
     }
@@ -28,8 +30,20 @@ final class FinderServices: NSObject {
     @objc func openArchive(_ pasteboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
         guard let url = fileURLs(from: pasteboard).first else { return }
         onUserRequest()
+        requestActivationFromBackground()
         AppModel.shared.presentMainWindow()
         AppModel.shared.openArchive(url)
+    }
+
+    /// Servisler sağlayıcıyı Finder öndeyken arka planda başlatır ve macOS 14+ `activate()` isteğini reddedebilir.
+    /// Kendi paketimizi LaunchServices ile yeniden açmak uygulamayı etkinleştirir; `presentMainWindow()` içindeki
+    /// `activate()` çağrısı yedek olarak kalır.
+    private func requestActivationFromBackground() {
+        let bundleURL = Bundle.main.bundleURL
+        guard bundleURL.pathExtension == "app" else { return }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        NSWorkspace.shared.openApplication(at: bundleURL, configuration: configuration)
     }
 
     private func fileURLs(from pasteboard: NSPasteboard) -> [URL] {

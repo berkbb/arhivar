@@ -103,7 +103,7 @@ Before changing a hub, run `graphify affected "<node>"` to see what depends on i
 | :--- | :--- | :--- |
 | `Scripts/make_icon.swift` | `drawIcon`, `Resources/AppIcon.icns` | Programmatic CoreGraphics generator for the macOS app icon (16px to 1024px) |
 | `Scripts/make_document_icons.swift` | `Family`, `zipper`, `box`, `books`, `layers`, `disc`, `drawDocument`, `Resources/DocumentIcons/{zip,7z,rar,tar,disk,archive}.icns` | Programmatic CoreGraphics generator for the six Finder document icon families (up to 512px, ~1.7 MB total, zero SF Symbols) |
-| `Scripts/update_signing.swift` | `KeychainService`, `signFile`, `verifySignature` | Ed25519 signing key generation, login Keychain storage (`com.babadogantech.arhivar.update-signing`), and `.dmg.sig` creation |
+| `Scripts/update_signing.swift` | `KeychainService`, `signFile`, `verifySignature` | Ed25519 signing key generation, login Keychain storage (`com.babadogantech.arhivar.update-signing`), `.dmg.sig` creation (`sign` / `verify`) and version-bound `.dmg.relsig` creation (`sign-release` / `verify-release`, `releaseMessage`) |
 | `Support/Info.plist` | `CFBundleDocumentTypes`, `NSServices`, `UTImportedTypeDeclarations`, `ArhivarUpdatePublicEDKey` | Declares six document icon families (`LSHandlerRank = Alternate`), Finder context-menu services, 14 custom archive UTIs, and Ed25519 release verification public key |
 
 ---

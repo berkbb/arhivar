@@ -41,7 +41,7 @@
 10. **Agent Standards Alignment (AAIF, Apple App Intents, smolagents CodeAgent):**
     - Arhivar's system-level integrations are Finder Services (`NSServices` in `Support/Info.plist`, handled by `FinderServices.swift`) and the background Extract Here request for other apps (`ExtractHandoff`: a marked `odoc` Apple event in, a path-free distributed notification out, announced by `ArhivarExtractHandoff` in `Support/Info.plist`; see `.agents/context/domain_wiki.md` §4). It ships no URL scheme, App Intents, MCP server or agent runtime. Agents working on this repository follow `.agents/rules/model_context_protocol.md`, `agent_skills_specification.md`, `apple_app_intents_agent.md` and `huggingface_smolagents_codeagent.md`; adding App Intents or an MCP surface to the app needs an explicit user decision first.
 11. **Cryptographic Release Verification & Artifact Provenance:**
-    - Every release `.dmg` bundle must carry a verifiable Ed25519 signature (`.dmg.sig`) generated from a secure macOS login Keychain identity (`com.babadogantech.arhivar.update-signing`) and matching SHA-256 checksums (`SHA256SUMS.txt`), preventing release tampering.
+    - Every release `.dmg` bundle must carry two verifiable Ed25519 signatures (`.dmg.sig` over the DMG bytes for versions up to 1.7.2, and the version-bound `.dmg.relsig` over `arhivar-update-v1\n<version>\n<sha256>\n` that later versions require) generated from a secure macOS login Keychain identity (`com.babadogantech.arhivar.update-signing`) and matching SHA-256 checksums (`SHA256SUMS.txt`), preventing release tampering.
 
 ---
 

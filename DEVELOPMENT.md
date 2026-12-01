@@ -107,7 +107,7 @@ swift Scripts/make_document_icons.swift Resources/DocumentIcons --preview /tmp/d
 swift build                      # quick development build
 swift test                       # 351 tests (ArhivarCoreTests + ArhivarAppTests); real-7zz tests use Vendor/7-Zip/7zz
 ./Scripts/build_app.sh           # universal build/Arhivar.app (ARCHS=native for this Mac only)
-./Scripts/package.sh             # tests + .app + dist/Arhivar-<version>.dmg, .dmg.sig, SHA256SUMS.txt
+./Scripts/package.sh             # tests + .app + dist/Arhivar-<version>.dmg, .dmg.sig, .dmg.relsig, SHA256SUMS.txt
 ./Scripts/package.sh --update-7zip   # update Vendor/7-Zip first, then package
 ```
 
@@ -142,7 +142,10 @@ Releases are distributed only through GitHub Releases. GitHub Actions is not use
 - checks that the working copy is clean, that you are on `main`, that the local branch matches `origin/main` and that the tag has not been used yet;
 - runs `package.sh`;
 - creates and pushes the `v<version>` tag;
-- uploads the `.dmg`, its Ed25519 signature (`.dmg.sig`) and `SHA256SUMS.txt` with `gh release create`.
+- replaces release notes larger than 120,000 bytes (GitHub accepts at most 125,000 characters) with a link to `CHANGELOG.md` at the tag, before packaging and tagging;
+- uploads the `.dmg`, its two Ed25519 signatures and `SHA256SUMS.txt` with `gh release create`.
+
+Both signatures come from the same key. `.dmg.sig` covers only the bytes of the `.dmg` and exists for versions up to 1.7.2, which require it. `.dmg.relsig` covers `arhivar-update-v1\n<version>\n<SHA-256 of the dmg>\n` (`update_signing.swift sign-release`), so a disk image signed for one version is refused when offered as another; later versions require it and do not accept `.dmg.sig` on its own. Keep publishing both.
 
 The single source of the repository name is the `ArhivarRepository` key in Info.plist. The About window and the app's update check use it too.
 

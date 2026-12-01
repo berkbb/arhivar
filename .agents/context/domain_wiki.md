@@ -81,6 +81,6 @@ All arguments passed to `7zz` include `-sccUTF-8` and place file/archive paths a
 - **Ed25519 Cryptographic Release Signing:**
   - Distribution `.dmg` packages are signed with an Ed25519 private key securely stored in macOS login keychain (`keychainService = "com.babadogantech.arhivar.update-signing"`).
   - The public key is bundled inside `Support/Info.plist` under `ArhivarUpdatePublicEDKey`.
-  - Releases generate `Arhivar-<version>.dmg.sig` (base64 raw 64-byte Ed25519 signature) and `SHA256SUMS.txt` (`package.sh` deletes a stale `Arhivar-<version>.sha256` left by older builds).
+  - Releases generate `Arhivar-<version>.dmg.sig` (base64 raw 64-byte Ed25519 signature of the DMG bytes; required by versions up to 1.7.2), `Arhivar-<version>.dmg.relsig` (same key, signs `arhivar-update-v1\n<version>\n<lowercase SHA-256 of the DMG>\n`; required by later versions, which do not accept `.dmg.sig` alone, so an old signed DMG cannot be replayed as a newer release) and `SHA256SUMS.txt` (`package.sh` deletes a stale `Arhivar-<version>.sha256` left by older builds).
   - `UpdateSignature` and `UpdateChecksums` in `AppUpdate.swift` verify the release using Apple's `CryptoKit.Curve25519.Signing.PublicKey` and `CryptoKit.SHA256`.
 

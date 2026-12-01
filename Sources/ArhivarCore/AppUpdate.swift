@@ -8,7 +8,8 @@ public struct AppRelease: Sendable, Equatable {
     public let pageURL: URL
     /// .dmg varsa onun, yoksa .zip'in doğrudan indirme adresi.
     public let downloadURL: URL?
-    /// Ed25519 imzası (`.dmg.sig`) ve `SHA256SUMS.txt`; uygulama içi indirme bunlarla doğrulanır.
+    /// Sürüme bağlı Ed25519 imzası (`.dmg.relsig`) ve `SHA256SUMS.txt`; uygulama içi indirme bunlarla doğrulanır.
+    /// Yalnızca DMG baytlarını kapsayan eski `.dmg.sig` 1.7.2 ve öncesi içindir; bu sürümden sonra yeterli sayılmaz.
     public let signatureURL: URL?
     public let checksumsURL: URL?
 
@@ -76,9 +77,9 @@ public enum AppUpdateChecker {
             case .missingPublicKey:
                 return "Embedded Ed25519 public key (\(UpdateSignature.publicKeyInfoKey)) is missing."
             case .missingVerificationMetadata:
-                return "Release does not include .sig or SHA256SUMS verification metadata."
+                return "Release does not include .relsig or SHA256SUMS verification metadata."
             case .missingSignature:
-                return "Release does not include an Ed25519 .sig signature; the update was refused."
+                return "Release does not include an Ed25519 .relsig signature; the update was refused."
             case .unsafeFileName:
                 return "Release asset has an unsafe file name; the update was refused."
             case .checksumMismatch(let expected, let actual):
@@ -136,7 +137,7 @@ public enum AppUpdateChecker {
             version: normalizedVersion(tag),
             pageURL: page,
             downloadURL: download(withSuffix: ".dmg") ?? download(withSuffix: ".zip"),
-            signatureURL: asset(withSuffix: ".dmg.sig") ?? asset(withSuffix: ".sig"),
+            signatureURL: asset(withSuffix: ".dmg.relsig"),
             checksumsURL: asset { $0 == "sha256sums.txt" || $0 == "sha256sums" }
         )
     }
@@ -160,6 +161,13 @@ public enum AppUpdateChecker {
               name.utf8.allSatisfy({ ($0 >= 0x30 && $0 <= 0x39) || ($0 >= 0x41 && $0 <= 0x5A) || ($0 >= 0x61 && $0 <= 0x7A) || $0 == 0x2E || $0 == 0x5F || $0 == 0x2D })
         else { return nil }
         return name
+    }
+
+    /// Kısa bir sürüm numarası mı: "1.2.3", "1.2.3-beta1"; en çok 40 karakter, yalnızca ASCII harf, rakam, nokta, tire, artı.
+    /// Sürüm numarası imzalanan iletiye girer; satır sonu ya da başka bir ayraç taşıyan bir etiket kabul edilmez.
+    static func isVersionText(_ text: String) -> Bool {
+        guard (1...40).contains(text.count), text.first?.isASCII == true, text.first?.isNumber == true else { return false }
+        return text.unicodeScalars.allSatisfy { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "." || $0 == "-" || $0 == "+") }
     }
 
     /// "v1.2.3" → "1.2.3"
@@ -193,7 +201,8 @@ public enum AppUpdateChecker {
         return try parse(data, repository: repository)
     }
 
-    /// Sürüm arşivini geçici bir dosyaya indirir; Ed25519 `.sig` imzasını (zorunlu) ve varsa SHA-256 özetini doğruladıktan sonra hedef klasöre taşır.
+    /// Sürüm arşivini geçici bir dosyaya indirir; Ed25519 `.relsig` imzasını (zorunlu) ve varsa SHA-256 özetini doğruladıktan sonra hedef klasöre taşır.
+    /// İmza sürüm numarasını ve dosyanın özetini kapsar: başka bir sürüm için imzalanmış eski bir DMG yeni sürüm diye kabul edilmez.
     /// İmza dosyası ya da gömülü açık anahtar yoksa indirme hiç başlamaz.
     /// Dosyayı uygulama kendisi indirdiği için karantina özniteliği taşımaz; bütünlük denetimi yalnızca bu doğrulamadır.
     public static func downloadAndVerify(
@@ -215,7 +224,7 @@ public enum AppUpdateChecker {
         guard let publicKey = publicKeyOverride ?? UpdateSignature.bundledPublicKey, !publicKey.isEmpty else {
             throw VerifiedDownloadError.missingPublicKey
         }
-        guard let fileName = safeFileName(of: downloadURL) else {
+        guard let fileName = safeFileName(of: downloadURL), isVersionText(release.version) else {
             throw VerifiedDownloadError.unsafeFileName
         }
 
@@ -262,7 +271,7 @@ public enum AppUpdateChecker {
             throw VerifiedDownloadError.downloadFailed(sigStatus)
         }
         let sigText = String(decoding: sigData, as: UTF8.self)
-        let isValid = try UpdateSignature.isValid(fileURL: stagedFileURL, signatureBase64: sigText, publicKeyBase64: publicKey)
+        let isValid = UpdateSignature.isValid(version: release.version, sha256: actualSHA, signatureBase64: sigText, publicKeyBase64: publicKey)
         guard isValid else {
             throw VerifiedDownloadError.signatureInvalid
         }
@@ -294,7 +303,28 @@ public enum UpdateSignature {
         Bundle.main.object(forInfoDictionaryKey: publicKeyInfoKey) as? String
     }
 
-    /// Returns true when `signatureBase64` is a valid Ed25519 signature of the file for `publicKeyBase64`.
+    /// Sürüm imzasının kapsadığı ileti: sabit bir önek, sürüm numarası ve dosyanın SHA-256 özeti. `Scripts/update_signing.swift`
+    /// (`sign-release`) aynı iletiyi imzalar; biri değişirse öbürü de değişmelidir.
+    public static let messagePrefix = "arhivar-update-v1"
+
+    public static func message(version: String, sha256: String) -> Data {
+        Data("\(messagePrefix)\n\(version)\n\(sha256.lowercased())\n".utf8)
+    }
+
+    /// İmza, bu sürüm numarası ve bu özet için geçerli mi.
+    public static func isValid(version: String, sha256: String, signatureBase64: String, publicKeyBase64: String) -> Bool {
+        guard
+            let signature = Data(base64Encoded: signatureBase64.trimmingCharacters(in: .whitespacesAndNewlines)),
+            let publicKeyData = Data(base64Encoded: publicKeyBase64),
+            let publicKey = try? Curve25519.Signing.PublicKey(rawRepresentation: publicKeyData)
+        else {
+            return false
+        }
+        return publicKey.isValidSignature(signature, for: message(version: version, sha256: sha256))
+    }
+
+    /// Returns true when `signatureBase64` is a valid Ed25519 signature of the file for `publicKeyBase64`
+    /// (the legacy `.dmg.sig` kind, kept for versions up to 1.7.2; the app itself no longer accepts it for updates).
     public static func isValid(fileURL: URL, signatureBase64: String, publicKeyBase64: String) throws -> Bool {
         guard
             let signature = Data(base64Encoded: signatureBase64.trimmingCharacters(in: .whitespacesAndNewlines)),

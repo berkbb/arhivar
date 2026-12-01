@@ -131,6 +131,22 @@ private func releaseJSON(
     let otherKey = Curve25519.Signing.PrivateKey()
     let otherPub = otherKey.publicKey.rawRepresentation.base64EncodedString()
     #expect(try !UpdateSignature.isValid(fileURL: tmp, signatureBase64: sig, publicKeyBase64: otherPub))
+
+    // Sürüme bağlı imza: ileti önek, sürüm ve küçük harfli özetten oluşur; başka sürüm ya da başka özet için geçmez.
+    let digest = try UpdateChecksums.sha256(of: tmp)
+    #expect(UpdateSignature.message(version: "1.2.3", sha256: digest.uppercased()) == Data("arhivar-update-v1\n1.2.3\n\(digest)\n".utf8))
+    let releaseSig = try key.signature(for: UpdateSignature.message(version: "1.2.3", sha256: digest)).base64EncodedString()
+    #expect(UpdateSignature.isValid(version: "1.2.3", sha256: digest, signatureBase64: releaseSig + "\n", publicKeyBase64: pubKey))
+    #expect(!UpdateSignature.isValid(version: "9.9.9", sha256: digest, signatureBase64: releaseSig, publicKeyBase64: pubKey))
+    #expect(!UpdateSignature.isValid(version: "1.2.3", sha256: String(repeating: "0", count: 64), signatureBase64: releaseSig, publicKeyBase64: pubKey))
+    #expect(!UpdateSignature.isValid(version: "1.2.3", sha256: digest, signatureBase64: releaseSig, publicKeyBase64: otherPub))
+    // Eski tür imza sürüm imzası yerine geçmez.
+    #expect(!UpdateSignature.isValid(version: "1.2.3", sha256: digest, signatureBase64: sig, publicKeyBase64: pubKey))
+
+    for version in ["1.7.3", "10.0", "1.2.3-beta1", "2.0.0+build5"] { #expect(AppUpdateChecker.isVersionText(version), "\(version)") }
+    for version in ["", "v1.2.3", "1.2.3\n9.9.9", "1.2 3", "1/2", "١.٢", String(repeating: "1", count: 41)] {
+        #expect(!AppUpdateChecker.isVersionText(version), "\(version)")
+    }
 }
 
 @Test func embeddedUpdatePublicKeyIsValid() throws {
@@ -150,13 +166,22 @@ private func releaseJSON(
 
 @Test func parseFindsTheSignatureAndChecksumAssets() throws {
     let release = try AppUpdateChecker.parse(
-        releaseJSON(tag: "v9.9.0", assets: ["Arhivar-9.9.0.dmg", "Arhivar-9.9.0.dmg.sig", "SHA256SUMS.txt"]),
+        releaseJSON(tag: "v9.9.0", assets: ["Arhivar-9.9.0.dmg", "Arhivar-9.9.0.dmg.sig", "Arhivar-9.9.0.dmg.relsig", "SHA256SUMS.txt"]),
         repository: repository
     )
     #expect(release.downloadURL?.lastPathComponent == "Arhivar-9.9.0.dmg")
-    #expect(release.signatureURL?.lastPathComponent == "Arhivar-9.9.0.dmg.sig")
+    // Sürüme bağlı imza (`.dmg.relsig`) okunur; eski `.dmg.sig` yalnızca önceki sürümler içindir.
+    #expect(release.signatureURL?.lastPathComponent == "Arhivar-9.9.0.dmg.relsig")
     #expect(release.checksumsURL?.lastPathComponent == "SHA256SUMS.txt")
     #expect(release.canDownloadAndVerify)
+
+    // Yalnızca eski tür imza taşıyan sürüm uygulama içinde indirilmez.
+    let legacy = try AppUpdateChecker.parse(
+        releaseJSON(tag: "v9.9.0", assets: ["Arhivar-9.9.0.dmg", "Arhivar-9.9.0.dmg.sig", "SHA256SUMS.txt"]),
+        repository: repository
+    )
+    #expect(legacy.signatureURL == nil)
+    #expect(!legacy.canDownloadAndVerify)
 
     let bare = try AppUpdateChecker.parse(releaseJSON(tag: "v9.9.0", assets: ["Arhivar-9.9.0.dmg"]), repository: repository)
     #expect(bare.signatureURL == nil && bare.checksumsURL == nil)
@@ -183,13 +208,17 @@ private final class MockUpdateURLProtocol: URLProtocol {
     let key = Curve25519.Signing.PrivateKey()
     let publicKey = key.publicKey.rawRepresentation.base64EncodedString()
     let payload = Data("arhivar-verified-dmg-payload".utf8)
-    let signature = Data(try key.signature(for: payload).base64EncodedString().utf8)
     let digest = SHA256.hash(data: payload).map { String(format: "%02x", $0) }.joined()
+    // İmza sürüm numarasını ve dosyanın özetini kapsar; ileti burada elle kurulur ki biçim değişirse sınama fark etsin.
+    func releaseSignature(version: String) throws -> Data {
+        Data(try key.signature(for: Data("arhivar-update-v1\n\(version)\n\(digest)\n".utf8)).base64EncodedString().utf8)
+    }
+    let signature = try releaseSignature(version: "9.9.0")
     let checksums = Data("\(digest)  Arhivar-9.9.0.dmg\n".utf8)
 
     let base = "https://github.com/\(repository)/releases/download/v9.9.0/"
     let dmgURL = URL(string: base + "Arhivar-9.9.0.dmg")!
-    let sigURL = URL(string: base + "Arhivar-9.9.0.dmg.sig")!
+    let sigURL = URL(string: base + "Arhivar-9.9.0.dmg.relsig")!
     let sumURL = URL(string: base + "SHA256SUMS.txt")!
     let full = AppRelease(version: "9.9.0", pageURL: dmgURL, downloadURL: dmgURL, signatureURL: sigURL, checksumsURL: sumURL)
 
@@ -238,6 +267,18 @@ private final class MockUpdateURLProtocol: URLProtocol {
     MockUpdateURLProtocol.responses = [dmgURL: (200, payload), sigURL: (200, signature), sumURL: (200, checksums)]
     await expectRejected(.signatureInvalid, full, key: Curve25519.Signing.PrivateKey().publicKey.rawRepresentation.base64EncodedString())
     await expectRejected(.missingPublicKey, full, key: "")
+
+    // Başka bir sürüm için atılmış imza: eski, geçerli imzalı bir DMG yeni sürüm diye sunulamaz.
+    MockUpdateURLProtocol.responses[sigURL] = (200, try releaseSignature(version: "1.0.0"))
+    await expectRejected(.signatureInvalid, full)
+    MockUpdateURLProtocol.responses[sigURL] = (200, signature)
+    await expectRejected(.signatureInvalid, AppRelease(version: "9.9.9", pageURL: dmgURL, downloadURL: dmgURL, signatureURL: sigURL, checksumsURL: sumURL))
+    // Eski tür imza (yalnızca DMG baytları) `.relsig` yerine konsa da yetmez.
+    MockUpdateURLProtocol.responses[sigURL] = (200, Data(try key.signature(for: payload).base64EncodedString().utf8))
+    await expectRejected(.signatureInvalid, full)
+    // Sürüm numarası düz sürüm metni değilse indirme başlamaz.
+    await expectRejected(.unsafeFileName, AppRelease(version: "9.9.0\n1.0.0", pageURL: dmgURL, downloadURL: dmgURL, signatureURL: sigURL, checksumsURL: sumURL))
+    MockUpdateURLProtocol.responses[sigURL] = (200, signature)
 
     // Özet tablosunda dosya yoksa, HTTP hatasında ve doğrulama dosyası hiç yoksa indirme reddedilir.
     MockUpdateURLProtocol.responses[sumURL] = (200, Data("\(digest)  Other.dmg\n".utf8))

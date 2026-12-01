@@ -37,12 +37,14 @@ private final class RecordingUpdateURLProtocol: URLProtocol {
     let key = Curve25519.Signing.PrivateKey()
     let publicKey = key.publicKey.rawRepresentation.base64EncodedString()
     let payload = Data("arhivar-audit-dmg-payload".utf8)
-    let signature = Data(try key.signature(for: payload).base64EncodedString().utf8)
     let digest = SHA256.hash(data: payload).map { String(format: "%02x", $0) }.joined()
+    let legacySignature = Data(try key.signature(for: payload).base64EncodedString().utf8)
+    let signature = Data(try key.signature(for: Data("arhivar-update-v1\n9.9.0\n\(digest)\n".utf8)).base64EncodedString().utf8)
 
     let base = "https://github.com/\(repository)/releases/download/v9.9.0/"
     let dmgURL = URL(string: base + "Arhivar-9.9.0.dmg")!
-    let sigURL = URL(string: base + "Arhivar-9.9.0.dmg.sig")!
+    let sigURL = URL(string: base + "Arhivar-9.9.0.dmg.relsig")!
+    let legacySigURL = URL(string: base + "Arhivar-9.9.0.dmg.sig")!
     let sumURL = URL(string: base + "SHA256SUMS.txt")!
     let escapingURL = URL(string: base + "..%2Fvictim.dmg")!
     let dotsURL = URL(string: base + "%2E%2E")!
@@ -61,7 +63,8 @@ private final class RecordingUpdateURLProtocol: URLProtocol {
 
     RecordingUpdateURLProtocol.lock.withLock {
         RecordingUpdateURLProtocol.responses = [
-            dmgURL: (200, payload), sigURL: (200, signature), sumURL: (200, Data("\(digest)  Arhivar-9.9.0.dmg\n".utf8)),
+            dmgURL: (200, payload), sigURL: (200, signature),
+            legacySigURL: (200, legacySignature), sumURL: (200, Data("\(digest)  Arhivar-9.9.0.dmg\n".utf8)),
             escapingURL: (200, payload), dotsURL: (200, payload),
         ]
         RecordingUpdateURLProtocol.requested = []
@@ -83,6 +86,14 @@ private final class RecordingUpdateURLProtocol: URLProtocol {
     let checksumOnly = AppRelease(version: "9.9.0", pageURL: dmgURL, downloadURL: dmgURL, checksumsURL: sumURL)
     #expect(!checksumOnly.canDownloadAndVerify)
     #expect(await rejected(checksumOnly) == .missingSignature)
+    // Yalnızca eski tür imza (`.dmg.sig`, sürüm numarasını kapsamaz) taşıyan sürüm de aynı biçimde reddedilir.
+    let legacyOnly = try AppUpdateChecker.parse(JSONSerialization.data(withJSONObject: [
+        "tag_name": "v9.9.0", "html_url": "https://github.com/\(repository)/releases/tag/v9.9.0", "draft": false, "prerelease": false,
+        "assets": [dmgURL, legacySigURL, sumURL].map { ["name": $0.lastPathComponent, "browser_download_url": $0.absoluteString] },
+    ] as [String: Any]), repository: repository)
+    #expect(legacyOnly.downloadURL == dmgURL && legacyOnly.checksumsURL == sumURL)
+    #expect(!legacyOnly.canDownloadAndVerify)
+    #expect(await rejected(legacyOnly) == .missingSignature)
     // Gömülü anahtar yoksa da indirme başlamaz.
     let signed = AppRelease(version: "9.9.0", pageURL: dmgURL, downloadURL: dmgURL, signatureURL: sigURL, checksumsURL: sumURL)
     #expect(await rejected(signed, key: "") == .missingPublicKey)
@@ -115,7 +126,7 @@ private final class RecordingUpdateURLProtocol: URLProtocol {
             "tag_name": "v9.9.0", "html_url": "https://github.com/\(repository)/releases/tag/v9.9.0", "draft": false, "prerelease": false,
             "assets": [
                 ["name": "Arhivar-9.9.0.dmg", "browser_download_url": download],
-                ["name": "Arhivar-9.9.0.dmg.sig", "browser_download_url": "https://github.com/\(repository)/releases/download/v9.9.0/Arhivar-9.9.0.dmg.sig"],
+                ["name": "Arhivar-9.9.0.dmg.relsig", "browser_download_url": "https://github.com/\(repository)/releases/download/v9.9.0/Arhivar-9.9.0.dmg.relsig"],
             ],
         ]
         return try AppUpdateChecker.parse(JSONSerialization.data(withJSONObject: object), repository: repository)
@@ -204,6 +215,31 @@ private final class RecordingUpdateURLProtocol: URLProtocol {
     #expect(package.contains(".sig üretilemedi.\" >&2\n  exit 1"))
     #expect(package.contains(#"[ -n "$APP_PUBLIC_KEY" ] || {"#))
     #expect(!package.contains(#"if [ -f "$DMG_PATH.sig" ]"#))
+    // Eski tür imza (.sig, kurulu sürümler için) aynen kalır; sürüme bağlı imza (.relsig) ayrıca üretilir ve doğrulanır.
+    #expect(package.contains(#""${SIGNING_TOOL[@]}" sign "$DMG_PATH" > "$DMG_PATH.sig""#))
+    #expect(package.contains(#""${SIGNING_TOOL[@]}" verify "$DMG_PATH" "$(cat "$DMG_PATH.sig")" "$APP_PUBLIC_KEY""#))
+    #expect(package.contains(#""${SIGNING_TOOL[@]}" sign-release "$VERSION" "$DMG_PATH" > "$DMG_PATH.relsig""#))
+    #expect(package.contains(#""${SIGNING_TOOL[@]}" verify-release "$VERSION" "$DMG_PATH" "$(cat "$DMG_PATH.relsig")" "$APP_PUBLIC_KEY""#))
+    #expect(package.contains(".relsig) üretilemedi.\" >&2; exit 1; }"))
+    #expect(package.contains(".relsig) doğrulanamadı.\" >&2; exit 1; }"))
+
+    // Yayım betiği iki imzayı da ister ve yükler; uzun sürüm notu etiketten önce CHANGELOG.md bağlantısına indirgenir.
+    let release = try script("release.sh")
+    #expect(release.contains(#"ASSETS=("dist/$NAME.dmg" "dist/$NAME.dmg.sig" "dist/$NAME.dmg.relsig" "dist/SHA256SUMS.txt")"#))
+    #expect(release.contains(#"for asset in "${ASSETS[@]}"; do [ -f "$asset" ] || fail "$asset oluşmadı"; done"#))
+    #expect(release.contains(#"if [ "$(wc -c < "$NOTES")" -gt 120000 ]; then"#))
+    #expect(release.contains("[CHANGELOG.md](https://github.com/%s/blob/%s/CHANGELOG.md)"))
+    let shortened = try #require(release.range(of: "-gt 120000"))
+    let footer = try #require(release.range(of: "**Installation:**"))
+    let tagging = try #require(release.range(of: #"run git tag -a "$TAG""#))
+    #expect(shortened.lowerBound < footer.lowerBound && footer.lowerBound < tagging.lowerBound)
+
+    // İmzalama aracı uygulamayla aynı iletiyi imzalar.
+    let signing = try script("update_signing.swift")
+    #expect(signing.contains(#"Data("\#(UpdateSignature.messagePrefix)\n\(version)\n\(digest)\n".utf8)"#))
+    #expect(signing.contains(#"case ("sign-release", let args) where args.count == 2:"#))
+    #expect(signing.contains(#"case ("verify-release", let args) where args.count == 4:"#))
+    #expect(signing.contains(#"case ("sign", let args) where args.count == 1:"#))
 
     let updater = try script("update-7zip.sh")
     #expect(!updater.contains(#"if [ ! -x "$BINARY" ] && [ -n "${TARGET_ORIGINALS[$i]}" ]"#))

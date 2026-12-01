@@ -71,16 +71,17 @@ DMG_PATH="$DIST/$NAME.dmg"
 SIGNING_TOOL=(xcrun swift "$ROOT/Scripts/update_signing.swift")
 APP_PUBLIC_KEY="$(/usr/libexec/PlistBuddy -c 'Print :ArhivarUpdatePublicEDKey' "$ROOT/Support/Info.plist" 2>/dev/null || true)"
 
-if [ -n "$APP_PUBLIC_KEY" ]; then
-  KEYCHAIN_PUBLIC_KEY="$("${SIGNING_TOOL[@]}" public-key 2>/dev/null || true)"
-  if [ "$APP_PUBLIC_KEY" = "$KEYCHAIN_PUBLIC_KEY" ]; then
-    echo "▸ DMG imzalanıyor (Ed25519)…"
-    "${SIGNING_TOOL[@]}" sign "$DMG_PATH" > "$DMG_PATH.sig"
-    "${SIGNING_TOOL[@]}" verify "$DMG_PATH" "$(cat "$DMG_PATH.sig")" "$APP_PUBLIC_KEY"
-    echo "✓ İmza doğrulandı ($DMG_PATH.sig)"
-  else
-    echo "UYARI: Keychain anahtarı ile Info.plist'teki ArhivarUpdatePublicEDKey uyuşmuyor; .sig üretilemedi." >&2
-  fi
+# Uygulama içi güncelleme Ed25519 imzasını zorunlu tutar; .sig üretilemiyorsa paketleme durur (imzasız dağıtım yok).
+[ -n "$APP_PUBLIC_KEY" ] || { echo "HATA: Support/Info.plist içinde ArhivarUpdatePublicEDKey yok; DMG imzalanamaz." >&2; exit 1; }
+KEYCHAIN_PUBLIC_KEY="$("${SIGNING_TOOL[@]}" public-key 2>/dev/null || true)"
+if [ -n "$KEYCHAIN_PUBLIC_KEY" ] && [ "$APP_PUBLIC_KEY" = "$KEYCHAIN_PUBLIC_KEY" ]; then
+  echo "▸ DMG imzalanıyor (Ed25519)…"
+  "${SIGNING_TOOL[@]}" sign "$DMG_PATH" > "$DMG_PATH.sig"
+  "${SIGNING_TOOL[@]}" verify "$DMG_PATH" "$(cat "$DMG_PATH.sig")" "$APP_PUBLIC_KEY"
+  echo "✓ İmza doğrulandı ($DMG_PATH.sig)"
+else
+  echo "HATA: Keychain'deki Ed25519 imzalama anahtarı bulunamadı ya da Info.plist'teki ArhivarUpdatePublicEDKey ile uyuşmuyor; .sig üretilemedi." >&2
+  exit 1
 fi
 
 echo "▸ SHA-256 özetleri oluşturuluyor…"
@@ -88,10 +89,7 @@ echo "▸ SHA-256 özetleri oluşturuluyor…"
 
 echo "✓ Paketler hazır:"
 # ls | awk '{ print $9 }' boşluk içeren yolları keserdi; boyut ve yol ayrı ayrı yazılır.
-READY_FILES=("$DIST/$NAME.dmg" "$DIST/SHA256SUMS.txt")
-if [ -f "$DMG_PATH.sig" ]; then
-  READY_FILES+=("$DMG_PATH.sig")
-fi
+READY_FILES=("$DIST/$NAME.dmg" "$DIST/SHA256SUMS.txt" "$DMG_PATH.sig")
 for file in "${READY_FILES[@]}"; do
   printf '   %s\t%s\n' "$(du -h "$file" | cut -f1)" "$file"
 done

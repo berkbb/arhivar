@@ -6,7 +6,12 @@
 #   CONFIG        debug | release (varsayılan: release)
 #   ARCHS         Derlenecek mimariler (varsayılan: "arm64 x86_64"; yalnızca bu Mac için: ARCHS=native)
 #   SIGN_IDENTITY İmza kimliği (varsayılan: "-", ad-hoc). Ör. "Developer ID Application: Ad (TAKIM)";
-#                 ad-hoc dışındaki kimliklerde noter onayı için sertleştirilmiş çalışma zamanı ve zaman damgası eklenir.
+#                 ad-hoc dışındaki kimliklerde noter onayı için zaman damgası eklenir.
+#
+# Sertleştirilmiş çalışma zamanı (hardened runtime) her imzada açıktır: DYLD_INSERT_LIBRARIES ile kod enjeksiyonunu ve
+# imzasız kitaplık yüklemeyi engeller. Uygulama JIT, eklenti yükleme ya da başka uygulamalara Apple olayı gönderme
+# kullanmadığı için hiçbir istisna yetkisi (entitlement) verilmez; Hızlı Bakış eklentisi yalnızca kendi kum havuzu
+# yetkilerini (Support/QuickLook.entitlements) taşır.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,8 +20,8 @@ CONFIG="${CONFIG:-release}"
 ARCHS="${ARCHS:-arm64 x86_64}"
 APP="$ROOT/build/Arhivar.app"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
-SIGN_ARGS=(--force --sign "$SIGN_IDENTITY")
-if [ "$SIGN_IDENTITY" != "-" ]; then SIGN_ARGS+=(--options runtime --timestamp); fi
+SIGN_ARGS=(--force --sign "$SIGN_IDENTITY" --options runtime)
+if [ "$SIGN_IDENTITY" != "-" ]; then SIGN_ARGS+=(--timestamp); fi
 
 BUILD_ARGS=(-c "$CONFIG" --package-path "$ROOT")
 if [ "$ARCHS" != "native" ]; then

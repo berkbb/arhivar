@@ -180,12 +180,13 @@ X64_DIGEST="$(sed -n 's/^X64_DIGEST=//p' <<<"$RELEASE_INFO")"
 [[ "$X64_API_URL" == "$ASSET_API_PREFIX"* ]] || X64_API_URL=""
 
 # Kurulu sürüm: hedeflerin en eskisi (biri eksikse güncelleme gerekir).
-# Yedek klasöre çevrilen hedefte henüz 7zz yoksa uygulamanın kendi 7zz'si geçerlidir; "yok" sayılmaz.
+# Yedek klasöre çevrilen hedefte uygulamanın kendi 7zz'si geçerlidir: Arhivar yedek klasördeki kopyayı kendiliğinden
+# kullanmaz, o kopya sürümü okunmak için burada (açılıştaki denetimde) çalıştırılmaz.
 if [ -z "$CURRENT" ]; then
   LOWEST=""
   for i in "${!TARGET_KINDS[@]}"; do
     BINARY="$(target_binary "${TARGET_KINDS[$i]}" "${TARGET_PATHS[$i]}")"
-    if [ ! -x "$BINARY" ] && [ -n "${TARGET_ORIGINALS[$i]}" ]; then BINARY="${TARGET_ORIGINALS[$i]}"; fi
+    if [ -n "${TARGET_ORIGINALS[$i]}" ]; then BINARY="${TARGET_ORIGINALS[$i]}"; fi
     VERSION="$(engine_version "$BINARY")"
     if [ -z "$VERSION" ]; then LOWEST=""; break; fi
     if [ -z "$LOWEST" ] || [ "$(version_number "$VERSION")" -lt "$(version_number "$LOWEST")" ]; then
@@ -357,10 +358,10 @@ install_to_app() {
   replace_file "$PAYLOAD/7zz" "$app/Contents/MacOS/7zz"
   if [ -f "$PAYLOAD/License.txt" ]; then cp "$PAYLOAD/License.txt" "$app/Contents/Resources/7-Zip-License.txt"; fi
   if [ -d "$PAYLOAD/MANUAL" ]; then replace_dir "$PAYLOAD/MANUAL" "$app/Contents/Resources/Manual"; fi
-  # İçerik değiştiği için paketin imzasını yenile (ad-hoc).
+  # İçerik değiştiği için paketin imzasını yenile (ad-hoc); sertleştirilmiş çalışma zamanı build_app.sh'taki gibi korunur.
   if command -v codesign >/dev/null; then
-    codesign --force --sign - "$app/Contents/MacOS/7zz" >/dev/null 2>&1 || log "Uyarı: 7zz imzalanamadı."
-    codesign --force --sign - "$app" >/dev/null 2>&1 || log "Uyarı: $app yeniden imzalanamadı."
+    codesign --force --options runtime --sign - "$app/Contents/MacOS/7zz" >/dev/null 2>&1 || log "Uyarı: 7zz imzalanamadı."
+    codesign --force --options runtime --sign - "$app" >/dev/null 2>&1 || log "Uyarı: $app yeniden imzalanamadı."
   fi
 }
 

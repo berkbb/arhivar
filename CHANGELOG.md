@@ -5,6 +5,19 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+## [1.7.2] — 2026-12-01
+
+### Security
+
+- **In-app update requires the Ed25519 signature:** a release without a `.dmg.sig` was accepted when `SHA256SUMS.txt` matched, although that file comes from the same release. The signature is now mandatory and the checksum is an additional check: a release without a `.sig` (`VerifiedDownloadError.missingSignature`) or a build without the embedded key is refused before anything is downloaded, `AppRelease.canDownloadAndVerify` needs a signature address, and the success line names only the checks that passed (`VerifiedUpdateResult.successMessageKey`, new `appUpdateVerifiedSignatureOnly` in `tr`, `en`, `ro`). Tests: `updateRequiresSignatureAndSafeFileNameBeforeAnyDownload`.
+- **Update file name cannot leave the download folder:** the downloaded file was named after the last component of the download address, which `URL` percent-decodes (`..%2F..%2Fx.dmg` → `../../x.dmg`), so a forged release answer could delete or replace a file outside the staging and Downloads folders. The name must now be a plain file name equal to the release asset name (`AppUpdateChecker.safeFileName(of:)`, `VerifiedDownloadError.unsafeFileName`). Tests: `releaseParsingIgnoresDownloadsWithUnsafeFileNames`.
+- **7-Zip engine is taken only from the app bundle or the custom path chosen in Settings:** `EngineLocator.candidates` no longer adds `~/Library/Application Support/Arhivar/engine`, `/opt/homebrew/bin/7zz` and `/usr/local/bin/7zz`, which were run at launch to read their version and used when newer. When the app bundle is not writable, `update-7zip.sh` still installs to the fallback folder, but Arhivar says so (`updateInstalledElsewhere`, 1:1 in `tr`, `en`, `ro`) instead of reporting the update as installed, and the script no longer runs the fallback copy to read its version. Tests: `engineIsNeverTakenFromApplicationSupportOrHomebrew`, `updaterResultKnowsWhenTheEngineWasInstalledOutsideTheApp`.
+- **Hardened runtime and mandatory release signature in the scripts:** `Scripts/build_app.sh` signs with `--options runtime` for ad-hoc builds as well (no exception entitlements; the Quick Look extension keeps only its sandbox entitlements), `Scripts/update-7zip.sh` keeps the hardened runtime when it re-signs the bundle, and `Scripts/package.sh` stops when the Ed25519 `.sig` cannot be produced instead of continuing with a warning. Tests: `buildAndPackagingScriptsKeepTheReleaseChainStrict`.
+
+### Fixed
+
+- **A failed entry named like the link warning was reported as extracted:** `SevenZipError.check` downgraded exit code 2 to a warning when every `ERROR:` line contained "Dangerous link path was ignored", including in a file name (`ERROR: CRC Failed : Dangerous link path was ignored.txt`). The message is now matched only at the start of the line. Tests: `failureOnAnEntryNamedLikeTheLinkMessageIsNotDowngradedToAWarning`.
+
 ## [1.7.1] — 2026-11-28
 
 ### Changed

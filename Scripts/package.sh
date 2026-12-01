@@ -56,7 +56,7 @@ done
 
 echo "▸ Dağıtım dosyaları hazırlanıyor…"
 mkdir -p "$DIST"
-rm -f "$DIST/$NAME.zip" "$DIST/$NAME.dmg" "$DIST/$NAME.dmg.sig" "$DIST/SHA256SUMS.txt" "$DIST/$NAME.sha256"
+rm -f "$DIST/$NAME.zip" "$DIST/$NAME.dmg" "$DIST/$NAME.dmg.sig" "$DIST/$NAME.dmg.relsig" "$DIST/SHA256SUMS.txt" "$DIST/$NAME.sha256"
 
 STAGING="$(mktemp -d "${TMPDIR:-/tmp}/arhivar-dmg.XXXXXX")"
 trap 'rm -rf "$STAGING"' EXIT
@@ -79,6 +79,13 @@ if [ -n "$KEYCHAIN_PUBLIC_KEY" ] && [ "$APP_PUBLIC_KEY" = "$KEYCHAIN_PUBLIC_KEY"
   "${SIGNING_TOOL[@]}" sign "$DMG_PATH" > "$DMG_PATH.sig"
   "${SIGNING_TOOL[@]}" verify "$DMG_PATH" "$(cat "$DMG_PATH.sig")" "$APP_PUBLIC_KEY"
   echo "✓ İmza doğrulandı ($DMG_PATH.sig)"
+  # Sürüme bağlı imza: dosyanın özetini ve sürüm numarasını kapsar; bu sürümden sonraki uygulama yalnızca bunu kabul eder.
+  # .sig (yalnızca DMG baytları) 1.7.2 ve öncesi kurulu sürümler için aynen üretilmeye devam eder.
+  "${SIGNING_TOOL[@]}" sign-release "$VERSION" "$DMG_PATH" > "$DMG_PATH.relsig" \
+    || { echo "HATA: Sürüme bağlı imza (.relsig) üretilemedi." >&2; exit 1; }
+  "${SIGNING_TOOL[@]}" verify-release "$VERSION" "$DMG_PATH" "$(cat "$DMG_PATH.relsig")" "$APP_PUBLIC_KEY" \
+    || { echo "HATA: Sürüme bağlı imza (.relsig) doğrulanamadı." >&2; exit 1; }
+  echo "✓ Sürüme bağlı imza doğrulandı ($DMG_PATH.relsig)"
 else
   echo "HATA: Keychain'deki Ed25519 imzalama anahtarı bulunamadı ya da Info.plist'teki ArhivarUpdatePublicEDKey ile uyuşmuyor; .sig üretilemedi." >&2
   exit 1
@@ -89,7 +96,7 @@ echo "▸ SHA-256 özetleri oluşturuluyor…"
 
 echo "✓ Paketler hazır:"
 # ls | awk '{ print $9 }' boşluk içeren yolları keserdi; boyut ve yol ayrı ayrı yazılır.
-READY_FILES=("$DIST/$NAME.dmg" "$DIST/SHA256SUMS.txt" "$DMG_PATH.sig")
+READY_FILES=("$DIST/$NAME.dmg" "$DIST/SHA256SUMS.txt" "$DMG_PATH.sig" "$DMG_PATH.relsig")
 for file in "${READY_FILES[@]}"; do
   printf '   %s\t%s\n' "$(du -h "$file" | cut -f1)" "$file"
 done

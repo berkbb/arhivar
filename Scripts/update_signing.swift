@@ -11,6 +11,12 @@
 //   public-key                    Print the public key of the stored private key.
 //   sign <file>                   Print the base64 signature of <file>.
 //   verify <file> <sig> <pubkey>  Exit 0 if the base64 signature is valid.
+//   sign-release <version> <file>                   Print the base64 release signature of <file>.
+//   verify-release <version> <file> <sig> <pubkey>  Exit 0 if the release signature is valid.
+//
+// `sign` covers the raw bytes of the file (`<name>.dmg.sig`, required by versions up to 1.7.2). A release signature
+// (`<name>.dmg.relsig`) covers the version AND the file: the message is "arhivar-update-v1\n<version>\n<sha256>\n",
+// so a DMG signed for one version is refused when it is offered as another.
 
 import CryptoKit
 import Foundation
@@ -94,9 +100,15 @@ func readFile(_ path: String) -> Data {
     return data
 }
 
+/// The message a release signature covers; must stay equal to `UpdateSignature.message` in the app.
+func releaseMessage(version: String, file: String) -> Data {
+    let digest = SHA256.hash(data: readFile(file)).map { String(format: "%02x", $0) }.joined()
+    return Data("arhivar-update-v1\n\(version)\n\(digest)\n".utf8)
+}
+
 var arguments = CommandLine.arguments.dropFirst()
 guard let command = arguments.popFirst() else {
-    fail("missing command (generate, import, public-key, sign, verify)")
+    fail("missing command (generate, import, public-key, sign, verify, sign-release, verify-release)")
 }
 
 switch (command, Array(arguments)) {
@@ -139,6 +151,23 @@ case ("verify", let args) where args.count == 3:
         fail("signature is NOT valid for \(args[0])")
     }
     print("signature OK")
+
+case ("sign-release", let args) where args.count == 2:
+    let signature = try requirePrivateKey().signature(for: releaseMessage(version: args[0], file: args[1]))
+    print(signature.base64EncodedString())
+
+case ("verify-release", let args) where args.count == 4:
+    guard
+        let signature = Data(base64Encoded: args[2]),
+        let publicKeyData = Data(base64Encoded: args[3]),
+        let publicKey = try? Curve25519.Signing.PublicKey(rawRepresentation: publicKeyData)
+    else {
+        fail("malformed signature or public key")
+    }
+    guard publicKey.isValidSignature(signature, for: releaseMessage(version: args[0], file: args[1])) else {
+        fail("release signature is NOT valid for \(args[1]) as version \(args[0])")
+    }
+    print("release signature OK")
 
 default:
     fail("invalid command or arguments; see the header of \(#file) for usage")

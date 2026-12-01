@@ -47,7 +47,10 @@ public enum SevenZipError: Error, Equatable, Sendable {
         // Arşiv düzeyinde bir hata bloğu ("ERRORS:" başlığı, ör. "Unexpected end of archive"; "Open Errors:") ayrı
         // satırlarda ve "ERROR:" içermeden yazılır: yalnızca bağlantı hatalarına bakıp kesik bir arşivi uyarıya indirgemeyelim.
         let archiveLevelError = combined.range(of: "ERRORS:") != nil || combined.range(of: "Open Errors:") != nil
-        if result.exitCode == 2, !archiveLevelError, !errors.isEmpty, errors.allSatisfy({ $0.contains("Dangerous link path was ignored") }) {
+        // İleti satırın başında aranır, dosya adında değil: "ERROR: CRC Failed : Dangerous link path was ignored.txt"
+        // bir CRC hatasıdır ve uyarıya indirgenmez.
+        if result.exitCode == 2, !archiveLevelError, !errors.isEmpty,
+           errors.allSatisfy({ $0.trimmingCharacters(in: .whitespaces).hasPrefix("ERROR: Dangerous link path was ignored") }) {
             return diagnostic(from: combined)
         }
         // "Cannot open the file as archive", "Cannot open the file as [7z] archive", "Is not archive".

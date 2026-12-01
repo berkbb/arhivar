@@ -3,16 +3,18 @@ import Foundation
 
 /// 7zz programını bulur ve sürümünü okur.
 public enum EngineLocator {
-    public static let homebrewPaths = ["/opt/homebrew/bin/7zz", "/usr/local/bin/7zz"]
-
-    /// Uygulama paketi yazılamadığında güncelleyicinin 7zz.yi kurduğu yedek klasör.
+    /// Uygulama paketi yazılamadığında güncelleyicinin 7zz.yi kurduğu yedek klasör. Buradaki 7zz kendiliğinden
+    /// çalıştırılmaz; kullanıcı onu Ayarlar'da özel 7zz olarak seçebilir.
     public static var managedEngineDirectory: URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Application Support/Arhivar/engine", isDirectory: true)
     }
 
-    /// Sıra: kullanıcının seçtiği → uygulamayla gelen → üst uygulamayla gelen (eklenti ise) → yedek klasör → Homebrew.
-    public static func candidates(customPath: String?, managedDirectory: URL = managedEngineDirectory, bundle: Bundle = .main) -> [URL] {
+    /// Sıra: kullanıcının seçtiği → uygulamayla gelen → üst uygulamayla gelen (eklenti ise).
+    /// Yedek klasör (`managedEngineDirectory`), Homebrew ve /usr/local aranmaz: oraya yazabilen herhangi bir süreç,
+    /// uygulamanın açılışta çalıştıracağı programı değiştirebilirdi. Paket dışındaki bir 7zz yalnızca kullanıcının
+    /// Ayarlar'da açıkça seçtiği yoldan çalışır.
+    public static func candidates(customPath: String?, bundle: Bundle = .main) -> [URL] {
         var result: [URL] = []
         if let customPath, !customPath.isEmpty { result.append(URL(fileURLWithPath: customPath)) }
         if let bundled = bundle.url(forAuxiliaryExecutable: "7zz") { result.append(bundled) }
@@ -24,16 +26,13 @@ public enum EngineLocator {
                 result.append(parentBundled)
             }
         }
-        result.append(managedDirectory.appendingPathComponent("7zz"))
-        result += homebrewPaths.map { URL(fileURLWithPath: $0) }
         return result
     }
 
     public static func locate(
-        customPath: String?, managedDirectory: URL = managedEngineDirectory,
-        bundle: Bundle = .main, fileManager: FileManager = .default
+        customPath: String?, bundle: Bundle = .main, fileManager: FileManager = .default
     ) -> URL? {
-        candidates(customPath: customPath, managedDirectory: managedDirectory, bundle: bundle)
+        candidates(customPath: customPath, bundle: bundle)
             .first { fileManager.isExecutableFile(atPath: $0.path) }
     }
 
@@ -79,6 +78,13 @@ public struct EngineUpdateResult: Sendable, Equatable {
     public var installedPath: String?
     public var sourceURL: URL?
     public var errorMessage: String?
+
+    /// 7zz uygulama paketine değil yedek klasöre mi kuruldu (paket yazılamıyordu)? Oradaki kopya kendiliğinden
+    /// kullanılmaz; arayüz "kuruldu" demek yerine bunu söyler.
+    public func isInstalledOutsideApp(managedDirectory: URL = EngineLocator.managedEngineDirectory) -> Bool {
+        guard status == .installed, let installedPath else { return false }
+        return StagedExtraction.resolvedPath(installedPath).hasPrefix(StagedExtraction.resolvedPath(managedDirectory.path) + "/")
+    }
 
     public static func parse(_ output: String) -> EngineUpdateResult? {
         var values: [String: String] = [:]

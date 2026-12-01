@@ -20,9 +20,10 @@ public struct AppRelease: Sendable, Equatable {
         self.checksumsURL = checksumsURL
     }
 
-    /// Sürüm uygulama içinde indirilip doğrulanabilir mi? (indirme adresi ve en az bir doğrulama dosyası)
+    /// Sürüm uygulama içinde indirilip doğrulanabilir mi? (indirme adresi ve Ed25519 imza dosyası; `SHA256SUMS.txt`
+    /// tek başına yetmez, çünkü onu sürümü yayımlayan herkes üretebilir)
     public var canDownloadAndVerify: Bool {
-        downloadURL != nil && (signatureURL != nil || checksumsURL != nil)
+        downloadURL != nil && signatureURL != nil
     }
 }
 
@@ -38,6 +39,11 @@ public struct VerifiedUpdateResult: Sendable, Equatable {
         self.sha256 = sha256
         self.signatureVerified = signatureVerified
         self.checksumVerified = checksumVerified
+    }
+
+    /// Başarı metni yalnızca gerçekten doğrulanan denetimleri anar (SHA-256 tablosu yoksa yalnızca Ed25519).
+    public var successMessageKey: LKey {
+        checksumVerified ? .appUpdateVerifiedSuccess : .appUpdateVerifiedSignatureOnly
     }
 }
 
@@ -56,6 +62,8 @@ public enum AppUpdateChecker {
         case downloadFailed(Int)
         case missingPublicKey
         case missingVerificationMetadata
+        case missingSignature
+        case unsafeFileName
         case checksumMismatch(expected: String, actual: String)
         case signatureInvalid
 
@@ -69,6 +77,10 @@ public enum AppUpdateChecker {
                 return "Embedded Ed25519 public key (\(UpdateSignature.publicKeyInfoKey)) is missing."
             case .missingVerificationMetadata:
                 return "Release does not include .sig or SHA256SUMS verification metadata."
+            case .missingSignature:
+                return "Release does not include an Ed25519 .sig signature; the update was refused."
+            case .unsafeFileName:
+                return "Release asset has an unsafe file name; the update was refused."
             case .checksumMismatch(let expected, let actual):
                 return "SHA-256 mismatch (expected \(expected.prefix(12))..., got \(actual.prefix(12))...)."
             case .signatureInvalid:
@@ -109,10 +121,21 @@ public enum AppUpdateChecker {
             }
             return url
         }
+        // İndirilen dosyanın adı adresin son bileşeninden gelir; "%2E%2E" ya da "..%2F" taşıyan bir adres hazırlık ve
+        // hedef klasörünün dışını gösterirdi. Yalnızca varlık adıyla aynı, güvenli bir dosya adı taşıyan adres indirilir.
+        func download(withSuffix suffix: String) -> URL? {
+            guard let entry = assets.first(where: { ($0["name"] as? String)?.lowercased().hasSuffix(suffix) == true }),
+                  let name = entry["name"] as? String, let url = asset(withSuffix: suffix) else { return nil }
+            guard safeFileName(of: url)?.lowercased() == name.lowercased() else {
+                AppLog.shared.warning(.update, "Ignored a download whose address does not end in a safe asset name", detail: url.absoluteString)
+                return nil
+            }
+            return url
+        }
         return AppRelease(
             version: normalizedVersion(tag),
             pageURL: page,
-            downloadURL: asset(withSuffix: ".dmg") ?? asset(withSuffix: ".zip"),
+            downloadURL: download(withSuffix: ".dmg") ?? download(withSuffix: ".zip"),
             signatureURL: asset(withSuffix: ".dmg.sig") ?? asset(withSuffix: ".sig"),
             checksumsURL: asset { $0 == "sha256sums.txt" || $0 == "sha256sums" }
         )
@@ -126,6 +149,17 @@ public enum AppUpdateChecker {
               url.user == nil, url.password == nil, url.port == nil || url.port == 443 else { return false }
         let prefix = "/" + repository.lowercased() + (download ? "/releases/download/" : "/releases/")
         return url.standardized.path.lowercased().hasPrefix(prefix)
+    }
+
+    /// Adresin son bileşeni güvenli bir dosya adıysa onu döndürür: yalnızca ASCII harf, rakam, ".", "_" ve "-"; nokta ile
+    /// başlamaz (".", "..", gizli dosya) ve yol ayracı içermez. `URL.lastPathComponent` yüzde kodlamasını çözer
+    /// ("..%2F..%2Fx.dmg" → "../../x.dmg"); böyle bir ad klasörün dışına taşınırdı.
+    static func safeFileName(of url: URL) -> String? {
+        let name = url.lastPathComponent
+        guard !name.isEmpty, name.utf8.count <= 128, !name.hasPrefix("."),
+              name.utf8.allSatisfy({ ($0 >= 0x30 && $0 <= 0x39) || ($0 >= 0x41 && $0 <= 0x5A) || ($0 >= 0x61 && $0 <= 0x7A) || $0 == 0x2E || $0 == 0x5F || $0 == 0x2D })
+        else { return nil }
+        return name
     }
 
     /// "v1.2.3" → "1.2.3"
@@ -159,7 +193,8 @@ public enum AppUpdateChecker {
         return try parse(data, repository: repository)
     }
 
-    /// Sürüm arşivini geçici bir dosyaya indirir; varsa SHA-256 özetini ve Ed25519 `.sig` imzasını doğruladıktan sonra hedef klasöre taşır.
+    /// Sürüm arşivini geçici bir dosyaya indirir; Ed25519 `.sig` imzasını (zorunlu) ve varsa SHA-256 özetini doğruladıktan sonra hedef klasöre taşır.
+    /// İmza dosyası ya da gömülü açık anahtar yoksa indirme hiç başlamaz.
     /// Dosyayı uygulama kendisi indirdiği için karantina özniteliği taşımaz; bütünlük denetimi yalnızca bu doğrulamadır.
     public static func downloadAndVerify(
         release: AppRelease,
@@ -172,6 +207,16 @@ public enum AppUpdateChecker {
         }
         guard release.signatureURL != nil || release.checksumsURL != nil else {
             throw VerifiedDownloadError.missingVerificationMetadata
+        }
+        // SHA256SUMS aynı sürüm kanalından gelir ve tek başına bir şey kanıtlamaz; Ed25519 imzası olmayan sürüm reddedilir.
+        guard let signatureURL = release.signatureURL else {
+            throw VerifiedDownloadError.missingSignature
+        }
+        guard let publicKey = publicKeyOverride ?? UpdateSignature.bundledPublicKey, !publicKey.isEmpty else {
+            throw VerifiedDownloadError.missingPublicKey
+        }
+        guard let fileName = safeFileName(of: downloadURL) else {
+            throw VerifiedDownloadError.unsafeFileName
         }
 
         let fm = FileManager.default
@@ -186,7 +231,6 @@ public enum AppUpdateChecker {
             throw VerifiedDownloadError.downloadFailed(archiveStatus)
         }
 
-        let fileName = downloadURL.lastPathComponent
         let stagedFileURL = stagingDir.appendingPathComponent(fileName)
         if fm.fileExists(atPath: stagedFileURL.path) {
             try fm.removeItem(at: stagedFileURL)
@@ -195,7 +239,6 @@ public enum AppUpdateChecker {
 
         let actualSHA = try UpdateChecksums.sha256(of: stagedFileURL)
         var checksumVerified = false
-        var signatureVerified = false
 
         if let checksumsURL = release.checksumsURL {
             let (sumData, sumResponse) = try await session.data(from: checksumsURL)
@@ -213,25 +256,15 @@ public enum AppUpdateChecker {
             checksumVerified = true
         }
 
-        if let signatureURL = release.signatureURL {
-            guard let publicKey = publicKeyOverride ?? UpdateSignature.bundledPublicKey, !publicKey.isEmpty else {
-                throw VerifiedDownloadError.missingPublicKey
-            }
-            let (sigData, sigResponse) = try await session.data(from: signatureURL)
-            let sigStatus = (sigResponse as? HTTPURLResponse)?.statusCode ?? 200
-            guard (200..<300).contains(sigStatus) else {
-                throw VerifiedDownloadError.downloadFailed(sigStatus)
-            }
-            let sigText = String(decoding: sigData, as: UTF8.self)
-            let isValid = try UpdateSignature.isValid(fileURL: stagedFileURL, signatureBase64: sigText, publicKeyBase64: publicKey)
-            guard isValid else {
-                throw VerifiedDownloadError.signatureInvalid
-            }
-            signatureVerified = true
+        let (sigData, sigResponse) = try await session.data(from: signatureURL)
+        let sigStatus = (sigResponse as? HTTPURLResponse)?.statusCode ?? 200
+        guard (200..<300).contains(sigStatus) else {
+            throw VerifiedDownloadError.downloadFailed(sigStatus)
         }
-
-        guard checksumVerified || signatureVerified else {
-            throw VerifiedDownloadError.missingVerificationMetadata
+        let sigText = String(decoding: sigData, as: UTF8.self)
+        let isValid = try UpdateSignature.isValid(fileURL: stagedFileURL, signatureBase64: sigText, publicKeyBase64: publicKey)
+        guard isValid else {
+            throw VerifiedDownloadError.signatureInvalid
         }
 
         try fm.createDirectory(at: destinationDirectory, withIntermediateDirectories: true)
@@ -241,11 +274,11 @@ public enum AppUpdateChecker {
         }
         try fm.moveItem(at: stagedFileURL, to: finalURL)
 
-        AppLog.shared.info(.update, "Verified update downloaded to \(finalURL.path)", detail: "SHA-256: \(actualSHA), Ed25519: \(signatureVerified)")
+        AppLog.shared.info(.update, "Verified update downloaded to \(finalURL.path)", detail: "SHA-256: \(actualSHA), checksum table: \(checksumVerified), Ed25519: true")
         return VerifiedUpdateResult(
             fileURL: finalURL,
             sha256: actualSHA,
-            signatureVerified: signatureVerified,
+            signatureVerified: true,
             checksumVerified: checksumVerified
         )
     }

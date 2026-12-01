@@ -7,15 +7,22 @@ import Testing
 
     /// Quick Look eklentisi içinden (Contents/PlugIns/ArhivarQuickLook.appex) çağrıldığında
     /// üst uygulamanın Contents/MacOS/7zz motor yolu adaylar arasına eklenir.
-    @Test func engineLocatorResolvesParentAppBundleForAppExtension() {
-        let fakeApp = URL(fileURLWithPath: "/Applications/Arhivar.app")
+    @Test func engineLocatorResolvesParentAppBundleForAppExtension() throws {
+        let fileManager = FileManager.default
+        let root = fileManager.temporaryDirectory.appendingPathComponent("arhivar-ql-\(UUID().uuidString)", isDirectory: true)
+        defer { try? fileManager.removeItem(at: root) }
+        let fakeApp = root.appendingPathComponent("Arhivar.app")
         let fakeAppex = fakeApp.appendingPathComponent("Contents/PlugIns/ArhivarQuickLook.appex")
-        let fakeBundle = Bundle(url: fakeAppex) ?? Bundle.main
+        try fileManager.createDirectory(at: fakeAppex.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
+        let engine = fakeApp.appendingPathComponent("Contents/MacOS/7zz")
+        try fileManager.createDirectory(at: engine.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("#!/bin/sh\n".utf8).write(to: engine)
+        try fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: engine.path)
+        let fakeBundle = try #require(Bundle(url: fakeAppex))
 
         let candidates = EngineLocator.candidates(customPath: nil, bundle: fakeBundle)
-        // Adaylar en azından yönetilen motoru, sistem yollarını veya üst paket yolunu içermelidir:
-        #expect(!candidates.isEmpty)
-        #expect(candidates.contains { $0.lastPathComponent == "7zz" })
+        // Tek aday üst paketin motorudur; yedek klasör ve sistem yolları aday değildir.
+        #expect(candidates.map { $0.resolvingSymlinksInPath().path } == [engine.resolvingSymlinksInPath().path])
     }
 
     /// Hızlı Bakış penceresinin Finder içinde hafif ve hızlı kalması için girdiler

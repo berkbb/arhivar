@@ -185,6 +185,7 @@
 "updateAvailable" = "7-Zip %1$@ este disponibil (instalat: %2$@).";
 "updateUpToDate" = "7-Zip este actualizat (%@).";
 "updateInstalled" = "7-Zip %@ a fost instalat.";
+"updateInstalledElsewhere" = "7-Zip %1$@ a fost instalat în %2$@, deoarece aplicația Arhivar nu poate fi modificată. Arhivar folosește în continuare 7-Zip-ul inclus; pentru a folosi noua copie, activați „%3$@” în Configurări și alegeți acel fișier.";
 "updateFailed" = "Actualizarea a eșuat";
 "updateAutoCheck" = "Caută actualizări la pornire";
 "updateSource" = "Se descarcă de pe github.com/ip7z/7zip și se verifică prin SHA-256.";
@@ -216,6 +217,7 @@
 "appUpdateOpenInBrowser" = "Deschide în browser";
 "appUpdateDownloading" = "Se descarcă versiunea și se verifică semnătura criptografică…";
 "appUpdateVerifiedSuccess" = "Verificat SHA-256 și Ed25519 (%1$@): %2$@";
+"appUpdateVerifiedSignatureOnly" = "Semnătură Ed25519 verificată (SHA-256 %1$@): %2$@";
 "appUpdateVerifyFailed" = "Verificarea actualizării a eșuat: %1$@";
 "appUpdateOpenInstaller" = "Deschide imaginea de disc descărcată";
 "menuCheckAppUpdates" = "Caută actualizări Arhivar…";

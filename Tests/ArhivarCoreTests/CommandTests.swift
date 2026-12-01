@@ -92,12 +92,15 @@ private let destination = URL(fileURLWithPath: "/tmp/cikti")
     #expect(EngineLocator.parseVersion("hello") == nil)
 }
 
-@Test func enginePrefersCustomThenManagedPath() {
-    let managed = URL(fileURLWithPath: "/tmp/managed", isDirectory: true)
-    let candidates = EngineLocator.candidates(customPath: "/opt/custom/7zz", managedDirectory: managed)
+/// Kullanıcının seçtiği yol ilk adaydır; yedek klasör, Homebrew ve /usr/local kendiliğinden aday olmaz.
+@Test func enginePrefersCustomPathAndIgnoresSystemLocations() {
+    let candidates = EngineLocator.candidates(customPath: "/opt/custom/7zz")
     #expect(candidates.first?.path == "/opt/custom/7zz")
-    #expect(candidates[1].path == "/tmp/managed/7zz")
-    #expect(candidates.suffix(2).map(\.path) == EngineLocator.homebrewPaths)
+    let managed = EngineLocator.managedEngineDirectory.path
+    for candidate in candidates.dropFirst() {
+        #expect(!candidate.path.hasPrefix(managed + "/"), "\(candidate.path)")
+        #expect(!candidate.path.hasPrefix("/opt/homebrew/") && !candidate.path.hasPrefix("/usr/local/"), "\(candidate.path)")
+    }
 }
 
 @Test func parsesUpdaterOutput() throws {

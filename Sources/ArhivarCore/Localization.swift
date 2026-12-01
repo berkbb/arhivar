@@ -113,7 +113,7 @@ public enum LKey: String, CaseIterable, Sendable {
     case settingsEngine, settingsEnginePath, settingsEngineVersion, settingsEngineCheck, settingsEngineNotFound
     case settingsEngineUseCustom, settingsReset, settingsResetConfirm
     case updateSection, updateCheck, updateInstall, updateChecking, updateInstalling, updateAvailable
-    case updateUpToDate, updateInstalled, updateFailed, updateAutoCheck, updateSource
+    case updateUpToDate, updateInstalled, updateInstalledElsewhere, updateFailed, updateAutoCheck, updateSource
     case finderSection, finderIconsRefresh, finderIconsConfirm, finderIconsDone, finderIconsFooter, finderIconsCacheNote
     case aboutVersion, aboutPoweredBy, aboutEngineCredit, aboutLicense, aboutAppLicense, aboutNotices, aboutCopyright
     case viewFolders, viewTree, viewModeLabel, navUp, contextQuickLook
@@ -122,7 +122,7 @@ public enum LKey: String, CaseIterable, Sendable {
     case progressUpdating, progressCancelling, toastUpdated, readOnlyArchive, readOnlyLocation
     case openRiskyTitle, openRiskyMessage, openAnyway, deceptiveNameReason, deceptiveNameHelp
     case appUpdateSection, appUpdateAvailable, appUpdateUpToDate, appUpdateDownload, appUpdateNoReleases, menuCheckAppUpdates
-    case appUpdateDownloadAndVerify, appUpdateOpenInBrowser, appUpdateDownloading, appUpdateVerifiedSuccess, appUpdateVerifyFailed, appUpdateOpenInstaller
+    case appUpdateDownloadAndVerify, appUpdateOpenInBrowser, appUpdateDownloading, appUpdateVerifiedSuccess, appUpdateVerifiedSignatureOnly, appUpdateVerifyFailed, appUpdateOpenInstaller
     case consentTitle, consentMessage, consentAllow, consentDeny, aboutRepository
     case errorDiskSpace, errorDiskFilling
     case settingsSandbox, settingsSandboxNote

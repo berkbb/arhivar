@@ -185,6 +185,7 @@
 "updateAvailable" = "7-Zip %1$@ is available (installed: %2$@).";
 "updateUpToDate" = "7-Zip is up to date (%@).";
 "updateInstalled" = "7-Zip %@ installed.";
+"updateInstalledElsewhere" = "7-Zip %1$@ was installed to %2$@ because the Arhivar app itself cannot be modified. Arhivar keeps using its bundled 7-Zip; to use the new copy, turn on “%3$@” in Settings and choose that file.";
 "updateFailed" = "Update failed";
 "updateAutoCheck" = "Check for updates at launch";
 "updateSource" = "Downloaded from github.com/ip7z/7zip and verified with SHA-256.";
@@ -216,6 +217,7 @@
 "appUpdateOpenInBrowser" = "Open in Browser";
 "appUpdateDownloading" = "Downloading the release and verifying its cryptographic signature…";
 "appUpdateVerifiedSuccess" = "Verified SHA-256 & Ed25519 (%1$@): %2$@";
+"appUpdateVerifiedSignatureOnly" = "Verified Ed25519 signature (SHA-256 %1$@): %2$@";
 "appUpdateVerifyFailed" = "Update verification failed: %1$@";
 "appUpdateOpenInstaller" = "Open Downloaded Disk Image";
 "menuCheckAppUpdates" = "Check for Arhivar Updates…";

@@ -563,7 +563,7 @@ final class AppModel {
             engineStatus = .missing
             return
         }
-        // Kullanıcının seçtiği 7zz her zaman kullanılır; aksi hâlde bulunanların en yenisi seçilir.
+        // Kullanıcının seçtiği 7zz her zaman kullanılır; aksi hâlde uygulamayla gelen motor (paket dışı aranmaz).
         let custom = settings.customEnginePath.map { URL(fileURLWithPath: $0) }
         let probeList = candidates.first == custom ? [candidates[0]] : candidates
         var probed: [(url: URL, version: String?)] = []
@@ -579,7 +579,7 @@ final class AppModel {
             }
         }
         if let best = EngineLocator.newest(probed), let version = probed.first(where: { $0.url == best })?.version {
-            AppLog.shared.info(.engine, "7zz \(version) ready (\(best == custom ? "custom" : "bundled or system") engine)")
+            AppLog.shared.info(.engine, "7zz \(version) ready (\(best == custom ? "custom" : "bundled") engine)")
             engineURL = best
             engineStatus = .ready(version: version)
         } else {
@@ -636,6 +636,13 @@ final class AppModel {
         do {
             let result = try await updater.install()
             await refreshEngine()
+            // Paket yazılamadığı için yedek klasöre kurulan kopya kendiliğinden kullanılmaz: "kuruldu" denmez.
+            if result.isInstalledOutsideApp(), let path = result.installedPath {
+                let message = t(.updateInstalledElsewhere, result.latestVersion ?? target, path, t(.settingsEngineUseCustom))
+                updateState = .failed(message: message)
+                alert = AlertItem(title: t(.menuCheckUpdates), message: message)
+                return
+            }
             let version = engineVersion ?? result.latestVersion ?? target
             updateState = result.status == .installed ? .installed(version: version) : .upToDate(version: version)
             if result.status == .installed {

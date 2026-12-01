@@ -185,6 +185,7 @@
 "updateAvailable" = "7-Zip %1$@ yayımlandı (kurulu: %2$@).";
 "updateUpToDate" = "7-Zip güncel (%@).";
 "updateInstalled" = "7-Zip %@ kuruldu.";
+"updateInstalledElsewhere" = "Arhivar uygulamasının kendisi değiştirilemediği için 7-Zip %1$@ şuraya kuruldu: %2$@. Arhivar kendi paketindeki 7-Zip’i kullanmayı sürdürür; yeni kopyayı kullanmak için Ayarlar’da “%3$@” seçeneğini açıp bu dosyayı seçin.";
 "updateFailed" = "Güncelleme başarısız";
 "updateAutoCheck" = "Açılışta güncellemeleri denetle";
 "updateSource" = "github.com/ip7z/7zip adresinden indirilir ve SHA-256 ile doğrulanır.";
@@ -216,6 +217,7 @@
 "appUpdateOpenInBrowser" = "Tarayıcıda Aç";
 "appUpdateDownloading" = "Sürüm dosyası indiriliyor ve kriptografik imza denetleniyor…";
 "appUpdateVerifiedSuccess" = "SHA-256 ve Ed25519 doğrulandı (%1$@): %2$@";
+"appUpdateVerifiedSignatureOnly" = "Ed25519 imzası doğrulandı (SHA-256 %1$@): %2$@";
 "appUpdateVerifyFailed" = "Güncelleme doğrulaması başarısız: %1$@";
 "appUpdateOpenInstaller" = "İndirilen Disk Kalıbını Aç";
 "menuCheckAppUpdates" = "Arhivar Güncellemelerini Denetle…";

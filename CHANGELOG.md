@@ -5,6 +5,14 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-12-02
+
+### Changed
+
+- **Apple Silicon (`arm64`) only:** Dropped Intel (`x86_64`) support; `Scripts/build_app.sh`, `Scripts/package.sh`, `Scripts/verify_bundle.sh`, and `Scripts/update-7zip.sh` now target and verify Apple Silicon (`arm64`) strictly.
+- **Vendored `7zz` (26.06) updated to `arm64`-only:** Replaced the universal `Vendor/7-Zip/7zz` binary with the `arm64`-only `7z2606-mac.tar.xz` binary and updated `Vendor/7-Zip/SOURCE.txt`.
+- **Repository renamed to `berkbb/arhivar`:** Updated `ArhivarRepository` in `Support/Info.plist`, `AppModel` default fallback, build/release references, and documentation from `berkbb/arhivar-mac-universal` to `berkbb/arhivar`.
+
 ## [1.7.2] — 2026-12-01
 
 ### Security

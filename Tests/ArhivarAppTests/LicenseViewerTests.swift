@@ -102,10 +102,9 @@ struct LicenseViewerTests {
     /// Her belge, salt okunur sayfada gerçek bir pencerede çizilir.
     @Test func sheetRendersEveryDocument() throws {
         _ = NSApplication.shared
-        let suiteName = "ArhivarLicenseTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        let settings = AppSettings(defaults: defaults, bundle: .main)
+        let testDefaults = try TestDefaults("ArhivarLicenseTests")
+        defer { testDefaults.remove() }
+        let settings = AppSettings(defaults: testDefaults.defaults, bundle: .main)
 
         for document in LicenseDocument.allCases {
             let item = LicenseViewerItem(document: document, text: String(repeating: "Lorem ipsum dolor sit amet.\n", count: 400))
@@ -126,11 +125,10 @@ struct LicenseViewerTests {
     @Test(arguments: [AppLanguage.tr, .en, .ro])
     func aboutButtonsFitWithoutTruncationInEveryLanguage(language: AppLanguage) throws {
         _ = NSApplication.shared
-        let suiteName = "ArhivarAboutTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let testDefaults = try TestDefaults("ArhivarAboutTests")
+        defer { testDefaults.remove() }
         let resourceBundle = try #require(Bundle(url: packageRoot.appendingPathComponent("Resources")))
-        let settings = AppSettings(defaults: defaults, bundle: resourceBundle)
+        let settings = AppSettings(defaults: testDefaults.defaults, bundle: resourceBundle)
         settings.language = language
         #expect(settings.t(.aboutAppLicense) != LKey.aboutAppLicense.rawValue)
 

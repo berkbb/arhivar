@@ -17,29 +17,29 @@ private let engineURL: URL? = {
 @Suite(.enabled(if: engineURL != nil, "7zz bulunamadı"), .serialized)
 @MainActor
 struct BrowserViewTests {
-    let suiteName = "ArhivarBrowserTests-\(UUID().uuidString)"
+    let testDefaults: TestDefaults
+    var defaults: UserDefaults { testDefaults.defaults }
     let workspace: URL
-    let defaults: UserDefaults
     let settings: AppSettings
     let model: AppModel
     let pasteboard = NSPasteboard(name: NSPasteboard.Name("ArhivarBrowserTests-\(UUID().uuidString)"))
 
     init() throws {
         _ = NSApplication.shared
-        workspace = FileManager.default.temporaryDirectory.appendingPathComponent(suiteName, isDirectory: true)
-        defaults = try #require(UserDefaults(suiteName: suiteName))
-        settings = AppSettings(defaults: defaults, bundle: .main)
+        testDefaults = try TestDefaults("ArhivarBrowserTests")
+        workspace = FileManager.default.temporaryDirectory.appendingPathComponent(testDefaults.name, isDirectory: true)
+        settings = AppSettings(defaults: testDefaults.defaults, bundle: .main)
         settings.customEnginePath = engineURL?.path
         settings.updateConsentAsked = true
         settings.revealAfterOperation = false
-        model = AppModel(settings: settings, defaults: defaults)
+        model = AppModel(settings: settings, defaults: testDefaults.defaults)
     }
 
     private func cleanUp(_ window: NSWindow?) {
         window?.close()
         pasteboard.releaseGlobally()
         try? FileManager.default.removeItem(at: workspace)
-        defaults.removePersistentDomain(forName: suiteName)
+        testDefaults.remove()
     }
 
     /// Finder'ın "Sıkıştır" komutu gibi: kök klasör ve __MACOSX içeren bir zip.

@@ -21,15 +21,14 @@ private final class FakeDockTile: DockTileSurface {
 @Suite("Arhivar Dock Progress Tests")
 struct DockProgressTests {
     private func makeFixture() throws -> (AppModel, AppSettings, FakeDockTile, () -> Void) {
-        let suite = "ArhivarDockTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        let settings = AppSettings(defaults: defaults, bundle: .main)
+        let testDefaults = try TestDefaults("ArhivarDockTests")
+        let settings = AppSettings(defaults: testDefaults.defaults, bundle: .main)
         settings.updateConsentAsked = true
-        let model = AppModel(settings: settings, defaults: defaults)
+        let model = AppModel(settings: settings, defaults: testDefaults.defaults)
         let tile = FakeDockTile()
         model.dockProgress = DockProgress(tile: tile)
         return (model, settings, tile, {
-            defaults.removePersistentDomain(forName: suite)
+            testDefaults.remove()
         })
     }
 

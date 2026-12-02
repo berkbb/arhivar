@@ -10,22 +10,22 @@ import Testing
 @Suite(.serialized)
 @MainActor
 struct LogViewTests {
-    let suiteName = "ArhivarLogViewTests-\(UUID().uuidString)"
+    let testDefaults: TestDefaults
+    var defaults: UserDefaults { testDefaults.defaults }
     let directory: URL
-    let defaults: UserDefaults
     let settings: AppSettings
 
     init() throws {
         _ = NSApplication.shared
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent(suiteName, isDirectory: true)
-        defaults = try #require(UserDefaults(suiteName: suiteName))
-        settings = AppSettings(defaults: defaults, bundle: .main)
+        testDefaults = try TestDefaults("ArhivarLogViewTests")
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent(testDefaults.name, isDirectory: true)
+        settings = AppSettings(defaults: testDefaults.defaults, bundle: .main)
     }
 
     private func cleanUp(_ window: NSWindow?) {
         window?.close()
         try? FileManager.default.removeItem(at: directory)
-        defaults.removePersistentDomain(forName: suiteName)
+        testDefaults.remove()
     }
 
     private func render(_ window: NSWindow) async {

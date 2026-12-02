@@ -21,31 +21,32 @@ private let engineURL: URL? = {
 @MainActor
 private final class Fixture {
     let workspace: URL
-    let defaults: UserDefaults
-    let suiteName = "ArhivarAppTests-\(UUID().uuidString)"
+    let testDefaults: TestDefaults
+    var defaults: UserDefaults { testDefaults.defaults }
+    var suiteName: String { testDefaults.suite }
     let settings: AppSettings
     let model: AppModel
     let runner: CommandRunner
 
     init() throws {
-        workspace = FileManager.default.temporaryDirectory.appendingPathComponent(suiteName, isDirectory: true)
+        testDefaults = try TestDefaults("ArhivarAppTests")
+        workspace = FileManager.default.temporaryDirectory.appendingPathComponent(testDefaults.name, isDirectory: true)
         try FileManager.default.createDirectory(at: workspace.appendingPathComponent("kaynak/alt"), withIntermediateDirectories: true)
         try "merhaba\n".write(to: workspace.appendingPathComponent("kaynak/not.txt"), atomically: true, encoding: .utf8)
         try "alt\n".write(to: workspace.appendingPathComponent("kaynak/alt/b.txt"), atomically: true, encoding: .utf8)
 
-        defaults = try #require(UserDefaults(suiteName: suiteName))
-        settings = AppSettings(defaults: defaults, bundle: .main)
+        settings = AppSettings(defaults: testDefaults.defaults, bundle: .main)
         settings.customEnginePath = engineURL?.path
         settings.revealAfterOperation = false
         // Mevcut senaryolar arşiv adıyla klasör bekler; akıllı kural ayrıca sınanır.
         settings.subfolderMode = .always
-        model = AppModel(settings: settings, defaults: defaults)
+        model = AppModel(settings: settings, defaults: testDefaults.defaults)
         runner = CommandRunner(executableURL: engineURL ?? URL(fileURLWithPath: "/usr/bin/false"))
     }
 
     func cleanUp() {
         try? FileManager.default.removeItem(at: workspace)
-        defaults.removePersistentDomain(forName: suiteName)
+        testDefaults.remove()
     }
 
     /// Kaynak klasörden arşiv oluşturur (ayarlar parola ve ad şifrelemesi içerebilir).
@@ -719,14 +720,15 @@ struct AppModelTests {
     }
 
     /// net.babadogan.arhivar altında kalmış eski kullanıcı tercihleri com.babadogantech.arhivar alanına aktarılır.
-    @Test func legacyPreferencesMigrateSeamlessly() {
-        let legacySuite = "test.legacy.arhivar.\(UUID().uuidString)"
-        let targetSuite = "test.target.arhivar.\(UUID().uuidString)"
-        guard let legacy = UserDefaults(suiteName: legacySuite),
-              let target = UserDefaults(suiteName: targetSuite) else { return }
+    @Test func legacyPreferencesMigrateSeamlessly() throws {
+        let legacyDefaults = try TestDefaults("test.legacy.arhivar")
+        let targetDefaults = try TestDefaults("test.target.arhivar")
+        let legacySuite = legacyDefaults.suite
+        let legacy = legacyDefaults.defaults
+        let target = targetDefaults.defaults
         defer {
-            legacy.removePersistentDomain(forName: legacySuite)
-            target.removePersistentDomain(forName: targetSuite)
+            legacyDefaults.remove()
+            targetDefaults.remove()
         }
 
         legacy.set("en", forKey: "language")
@@ -773,6 +775,9 @@ struct AppModelTests {
         defer {
             try? FileManager.default.removeItem(at: home)
             UserDefaults(suiteName: legacyDomain)?.removePersistentDomain(forName: legacyDomain)
+            CFPreferencesAppSynchronize(legacyDomain as CFString)
+            let leaked = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Preferences/\(legacyDomain).plist")
+            try? FileManager.default.removeItem(at: leaked)
         }
         let library = home.appendingPathComponent("Library")
         let legacyItems = ["Caches/net.babadogan.arhivar", "HTTPStorages/net.babadogan.arhivar", "Saved Application State/net.babadogan.arhivar.savedState"]
@@ -2235,9 +2240,9 @@ struct AppModelTests {
 
     /// Kısayol özelleştirmeleri, varsayılanlar, sıfırlama ve kalıcılık sınaması.
     @Test func shortcutCustomizationPersistenceAndReset() throws {
-        let suiteName = "ShortcutTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let testDefaults = try TestDefaults("ShortcutTests")
+        let defaults = testDefaults.defaults
+        defer { testDefaults.remove() }
 
         let settings = AppSettings(defaults: defaults, bundle: .main)
 

@@ -12,12 +12,11 @@ import Testing
 }
 
 @Test @MainActor func testBundleIsNeverRegistered() throws {
-    let suite = "FinderIconRefreshTests-\(UUID().uuidString)"
-    let defaults = try #require(UserDefaults(suiteName: suite))
-    defer { defaults.removePersistentDomain(forName: suite) }
+    let testDefaults = try TestDefaults("FinderIconRefreshTests")
+    defer { testDefaults.remove() }
     // Bundle.main testlerde xctest'tir: kimlik Arhivar değil, hiçbir şey kaydedilmez ve derleme yazılmaz.
-    FinderIconRefresh.registerIfBuildChanged(bundle: .main, defaults: defaults)
-    #expect(defaults.string(forKey: FinderIconRefresh.registeredBuildKey) == nil)
+    FinderIconRefresh.registerIfBuildChanged(bundle: .main, defaults: testDefaults.defaults)
+    #expect(testDefaults.defaults.string(forKey: FinderIconRefresh.registeredBuildKey) == nil)
 }
 
 @Test func cacheClearCommandTargetsOnlyTheIconStore() {

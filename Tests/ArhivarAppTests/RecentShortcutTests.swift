@@ -41,9 +41,9 @@ import Testing
     }
 
     @Test func customShortcutIsSavedAndReset() throws {
-        let suiteName = "RecentShortcutTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let testDefaults = try TestDefaults("RecentShortcutTests")
+        let defaults = testDefaults.defaults
+        defer { testDefaults.remove() }
         let settings = AppSettings(defaults: defaults, bundle: .main)
         #expect(settings.isDefaultShortcut(for: .removeRecent))
 

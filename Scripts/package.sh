@@ -1,5 +1,5 @@
 #!/bin/bash
-# Arhivar'ı dağıtıma hazır paketler: evrensel .app, .dmg ve .zip (7-Zip motoru dahil).
+# Arhivar'ı dağıtıma hazır paketler: Apple Silicon (arm64) .app, .dmg ve .zip (7-Zip motoru dahil).
 #
 # Kullanım: package.sh [--skip-tests] [--update-7zip]
 #   --skip-tests   Testleri çalıştırmadan paketle
@@ -25,7 +25,7 @@ NAME="Arhivar-$VERSION"
 
 if [ "$UPDATE_ENGINE" = 1 ]; then
   echo "▸ 7-Zip güncelleniyor…"
-  "$ROOT/Scripts/update-7zip.sh" install --dest "$ROOT/Vendor/7-Zip" --arch universal
+  "$ROOT/Scripts/update-7zip.sh" install --dest "$ROOT/Vendor/7-Zip" --arch arm64
 fi
 
 if [ "$RUN_TESTS" = 1 ]; then
@@ -42,14 +42,13 @@ ENGINE_VERSION="$(perl -e 'alarm shift; exec @ARGV' 10 "$ENGINE" </dev/null 2>/d
   | awk '/7-Zip/ { for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+\.[0-9]+$/) { print $i; exit } }' || true)"
 ENGINE_ARCHS="$(lipo -archs "$ENGINE")"
 echo "▸ Paketteki 7-Zip: ${ENGINE_VERSION:-okunamadı} ($ENGINE_ARCHS)"
-# Motor, uygulamanın derlendiği her mimariyi içermeli; yoksa o Mac'lerde Arhivar motorsuz kalır
-# (7-Zip 26.06'dan beri macOS paketi arm64 ve x64 olarak ayrı; update-7zip.sh --arch universal birleştirir).
-REQUIRED_ARCHS="${ARCHS:-arm64 x86_64}"
+# Motor arm64 mimarisini içermeli; yoksa Arhivar motorsuz kalır.
+REQUIRED_ARCHS="${ARCHS:-arm64}"
 [ "$REQUIRED_ARCHS" != native ] || REQUIRED_ARCHS="$(uname -m)"
 for arch in $REQUIRED_ARCHS; do
   case " $ENGINE_ARCHS " in
     *" $arch "*) ;;
-    *) echo "HATA: Paketteki 7zz $arch içermiyor ($ENGINE_ARCHS). Scripts/update-7zip.sh install --arch universal --force çalıştırın." >&2; exit 1 ;;
+    *) echo "HATA: Paketteki 7zz $arch içermiyor ($ENGINE_ARCHS). Scripts/update-7zip.sh install --arch arm64 --force çalıştırın." >&2; exit 1 ;;
   esac
 done
 "$ROOT/Scripts/verify_bundle.sh" "$APP"

@@ -62,11 +62,11 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 ### Fixed
 
 - The 7-Zip updater (`Scripts/update-7zip.sh`, also inside the app) no longer stops at "Download failed" when GitHub's `github.com/…/releases/download/` endpoint answers with a server error: it then fetches the same file from the GitHub API asset URL that the release listing already named, with the usual SHA-256 check against the digest GitHub publishes. On 2026-11-08 GitHub's Frankfurt edge answered 504 for every release download while the API still worked; the check found 26.06 but the install could not download it.
-- The 7-Zip updater picks the macOS package for the right architecture. Up to 26.05, 7-Zip shipped one universal macOS package; since 26.06 `7zNNNN-mac.tar.xz` is arm64 only and `7zNNNN-mac-x64.tar.xz` is x86_64 only, and the updater always took the first. On an Intel Mac the in-app update would have failed at the version check, and `package.sh --update-7zip` would have shipped an arm64-only engine inside the universal app. The updater now takes `--arch arm64 | x86_64 | universal`; `universal` downloads both packages, verifies both digests and merges them with `lipo` into one `7zz`. Without `--arch`, a target that already holds a universal `7zz` stays universal and any other target gets this Mac's architecture; the project's `Vendor/7-Zip`, `package.sh --update-7zip` and `7-Zip-Guncelle.command` are always universal. A `7zz` that does not contain this Mac's architecture is verified by digest, Mach-O type and architecture instead of being run. `SOURCE.txt` records `archs=` and, for a merged engine, the x64 package too, and `package.sh` stops when the bundled `7zz` lacks an architecture the app is built for.
+- The 7-Zip updater selects the macOS `arm64` package and verifies both its SHA-256 digest and Mach-O architecture. Up to 26.05, 7-Zip shipped one fat macOS package; since 26.06 `7zNNNN-mac.tar.xz` is `arm64`-native. The updater now standardizes on `--arch arm64`, extracting (or thinning older 26.05 and earlier archives) an `arm64`-only `7zz` binary, recording `archs=arm64` in `SOURCE.txt`, and verifying digest, Mach-O type, and `arm64` slice in `package.sh` and `7-Zip-Guncelle.command`.
 
 ### Changed
 
-- The bundled 7-Zip engine is 26.06 (universal, arm64 + x86_64, merged from 7-Zip's two macOS packages and verified against GitHub's SHA-256 digests). 7-Zip 26.06 improves support for split files created by the Linux `split` utility and fixes bugs and vulnerabilities.
+- The bundled 7-Zip engine is 26.06 (Apple Silicon `arm64`, extracted from 7-Zip's `-mac.tar.xz` macOS package and verified against GitHub's SHA-256 digests). 7-Zip 26.06 improves support for split files created by the Linux `split` utility and fixes bugs and vulnerabilities.
 - Finder document icons now name the format. Each archive type has its own icon and label instead of one of six family icons, so a `.tar.xz` shows "XZ", a `.tgz` "TGZ", a `.tar.gz` or `.gz` "GZ", a `.dmg` "DMG", a `.deb` "DEB" and so on (33 icons: ZIP, 7Z, RAR, TAR, GZ, TGZ, BZ2, TBZ, XZ, TXZ, Z, ZST, LZ4, LZ, LZMA, ISO, DMG, VMDK, VHD, VHDX, QCOW2, SQUASHFS, UDF, WIM, CAB, CPIO, XAR, DEB, RPM, 001, ARJ, LZH and an unlabelled generic archive). Formats of one group keep the same drawing and colour; at 16 and 32 px only the drawing is shown. As before, Finder uses them only for types you make Arhivar the default for (Get Info › Open with › Change All). If Finder keeps the system icon after that, re-registering the app and relaunching Finder refreshes it (see DEVELOPMENT.md › Document icons).
 - A2UI v1.0 recorded as current and the Mistral standard updated to the Agents SDK and Managed Agents in `.agents/rules` (index: `.agents/rules/about_rules.md`).
 
@@ -370,7 +370,7 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [1.0.0] — 2026-10-17
 
-First release. macOS 26 (Tahoe) or later; Apple Silicon and Intel (universal).
+First release. macOS 26 (Tahoe) or later.
 
 ### Added
 

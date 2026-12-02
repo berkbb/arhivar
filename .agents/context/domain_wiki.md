@@ -7,7 +7,7 @@
 
 ## 1. System Overview
 
-**Arhivar** is a universal macOS archive manager (`arm64` + `x86_64`, macOS 26 Tahoe+) split into two Swift Package Manager targets:
+**Arhivar** is an Apple Silicon macOS archive manager (`arm64`, macOS 26 Tahoe+) split into two Swift Package Manager targets:
 - **`ArhivarCore`** (`Sources/ArhivarCore`): Pure, UI-independent library containing `7zz` command generation, `7zz l -slt` technical listing parser, folder tree builder, staged atomic extraction, symlink security, Gatekeeper quarantine propagation, `sandbox-exec` profile generation, checksum calculation (`7zz h`), engine discovery/updating, and trilingual localization tables (`tr`, `en`, `ro`).
 - **`Arhivar`** (`Sources/Arhivar`): `@MainActor`-isolated SwiftUI application containing `AppModel`, `AppSettings`, Finder `NSServices` integration (`FinderServices`), and Liquid Glass views (`WelcomeView`, `ArchiveBrowserView`, `CreateArchiveSheet`, `SettingsView`, `AboutView`, `SidebarView`, `ContentView`).
 

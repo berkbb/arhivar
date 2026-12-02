@@ -2,8 +2,8 @@
 
 ## Requirements
 
-- macOS 26 or later
-- Xcode 26 or later (Swift 6.2+). The universal build needs full Xcode; the Command Line Tools are not enough.
+- macOS 26 or later (Apple Silicon / `arm64`)
+- Xcode 26 or later (Swift 6.2+). Full Xcode is recommended (`swift test` and packaging).
 
 ## Folder layout
 
@@ -106,7 +106,7 @@ swift Scripts/make_document_icons.swift Resources/DocumentIcons --preview /tmp/d
 ```bash
 swift build                      # quick development build
 swift test                       # 351 tests (ArhivarCoreTests + ArhivarAppTests); real-7zz tests use Vendor/7-Zip/7zz
-./Scripts/build_app.sh           # universal build/Arhivar.app (ARCHS=native for this Mac only)
+./Scripts/build_app.sh           # arm64 build/Arhivar.app (ARCHS=native for host Mac)
 ./Scripts/package.sh             # tests + .app + dist/Arhivar-<version>.dmg, .dmg.sig, .dmg.relsig, SHA256SUMS.txt
 ./Scripts/package.sh --update-7zip   # update Vendor/7-Zip first, then package
 ```
@@ -162,18 +162,18 @@ The single source of the repository name is the `ArhivarRepository` key in Info.
 | The app bundle is not writable | `~/Library/Application Support/Arhivar/engine/` (the bundle's 7zz version counts as the installed version and the fallback copy is not run to read its version; Arhivar does not use that copy unless it is chosen as the custom 7zz in Settings, and says so after the install) |
 | `--dest` / `--app` given | The given targets (more than one is allowed) |
 
-Architecture (`--arch arm64 | x86_64 | universal`): since 7-Zip 26.06 the macOS download is split into `7zNNNN-mac.tar.xz` (arm64 only) and `7zNNNN-mac-x64.tar.xz` (x86_64 only); up to 26.05 there was one universal package. `universal` downloads both, verifies both digests and merges them with `lipo -create` into one `7zz`. Without `--arch`, a target whose current `7zz` is universal stays universal and any other target gets this Mac's architecture (`uname -m`); the project default (`Vendor/7-Zip`), `package.sh --update-7zip` and `7-Zip-Guncelle.command` always use `universal`, because the app is built universal. The `check` output includes `ARCH=`.
+Architecture (`--arch arm64`): since 7-Zip 26.06 the `arm64` macOS download is `7zNNNN-mac.tar.xz`. Arhivar builds for Apple Silicon (`arm64`) only, so `update-7zip.sh` always fetches `7zNNNN-mac.tar.xz`, verifies its digest and extracts (or thins, for older 26.05 and earlier archives) an `arm64`-only `7zz` binary. The `check` output includes `ARCH=arm64`.
 
 Download: the `github.com/…/releases/download/` URL is tried first; if it fails (on 2026-11-08 GitHub's Frankfurt edge answered 504 for every release download), the same asset is fetched from its GitHub API URL (`api.github.com/repos/ip7z/7zip/releases/assets/<id>` with `Accept: application/octet-stream`). Both URLs must belong to `ip7z/7zip`.
 
 Verification steps:
-1. The SHA-256 digest reported by the GitHub API is compared with each downloaded file.
-2. Each file is checked to be Mach-O, and the (merged) `7zz` must contain the requested architecture(s).
-3. The version reported by the downloaded `7zz` is compared with the tag. A `7zz` that does not contain this Mac's architecture cannot be run and is accepted on steps 1 and 2 alone.
+1. The SHA-256 digest reported by the GitHub API is compared with the downloaded file.
+2. The extracted `7zz` is checked to be Mach-O and thinned to `arm64` only if needed.
+3. The version reported by the downloaded `7zz` is compared with the tag.
 4. The file is first copied under a temporary name, then moved into place in a single step, so a half-finished install is never left behind.
-5. `package.sh` refuses to package when the bundled `7zz` lacks an architecture the app is built for (`ARCHS`).
+5. `package.sh` refuses to package when the bundled `7zz` lacks `arm64`.
 
-`SOURCE.txt` records `version`, `archs`, the package (`asset`, `url`, `sha256`) and, for a merged engine, `asset_x64`, `url_x64`, `sha256_x64`.
+`SOURCE.txt` records `version`, `archs`, and the package (`asset`, `url`, `sha256`).
 
 ## Finder services
 
@@ -211,7 +211,7 @@ The output goes to the git-ignored `graphify-out/`. The Claude Code skill and it
 - **Drag to Finder lives on the table rows, not in the cells:** `TableRow.draggable` lets `NSOutlineView` drag the whole selection (⌘A) and leaves clicks, selection and the context menu to the table; a `.draggable` inside `NameCell` carried only one row and competed with the table's mouse handling. `TableRow.itemProvider` is not a substitute: it writes only `public.item`, which Finder does not turn into a file, while `TableRow.draggable` with a `Transferable` also provides `public.file-url`. Rows dragged together are extracted in one 7zz run (`DragBatch`). Both types are *promised* (`NSPasteboardWritingOptions.promised`): the target app asks for the file during the drop and SwiftUI answers by blocking the main thread until the `FileRepresentation` export returns (main-queue work does not run meanwhile). Extracting only then froze Arhivar inside the drag-and-drop exchange, and after a few drops into Word dragging stopped until relaunch. `AppModel.dragItem` therefore calls `DragBatch.prefetch()` (off the main thread) right after the drag's rows are collected; selections above `DragBatch.prefetchLimit` (512 MiB) still extract on the first request. `BrowserViewTests.selectedRowsDragToFinderTogether` checks the writers and the file URLs Finder would read, and `singleRowDragsExtractBeforeEachDrop` drags single rows eight times in a row and requires each file to exist before the drop; a real drop into Word and onto the Desktop still has to be tried by hand.
 - **Long item lists go through a list file:** macOS limits a process's arguments and environment to 1 MiB together (ARG_MAX), so ⌘A over thousands of items used to stop 7-Zip from starting at all (reported as "engine not found"). `CommandRunner.run` passes `ItemListFile.fitting` over every command; above 256 KiB of item names it writes them to a private list file (`-scsUTF-8 -i@file`, placed before `--` because 7-Zip does not expand `@file` after it). 7-Zip trims leading and trailing whitespace on list lines, unquotes a fully quoted line and fails on an empty list, so such names stay direct. Item names in tests must come from the 7-Zip listing: Foundation writes file names to disk decomposed (NFD), and 7-Zip matches names byte for byte.
 - **Table cells must not use `@Environment` for observable objects:** the hierarchical `Table` updates re-inserted rows without the environment objects, which crashed with "No Observable object of type AppModel found". `NameCell` gets the model and settings as properties. `BrowserViewTests` renders `ContentView` in an off-screen window to catch this kind of crash.
-- `update-7zip.sh install --force` was run on 2026-10-17 with 26.04 against both a folder target and an app copy. Download, SHA-256, installation and re-signing were verified. On 2026-11-08 the upgrade from 26.05 to 26.06 was run against folder targets and an installed `Arhivar.app` with `--arch arm64`, `x86_64` and `universal`, and through the API fallback with `github.com` unreachable (curl steered to a given GitHub edge with a `CURL_HOME/.curlrc` `resolve` line). Running the x86_64 slice was not possible on that Apple Silicon Mac without Rosetta; it was verified by digest and `lipo`.
+- `update-7zip.sh install --force` was run on 2026-10-17 with 26.04 against both a folder target and an app copy. Download, SHA-256, installation and re-signing were verified. On 2026-11-08 the upgrade to 26.06 was run against folder targets and an installed `Arhivar.app`, and through the API fallback with `github.com` unreachable (curl steered to a given GitHub edge with a `CURL_HOME/.curlrc` `resolve` line). On 2026-12-02 the vendored engine and build pipeline were standardized strictly on `arm64`.
 - The app is ad-hoc signed and not notarized. On another Mac, Gatekeeper approval is required on first launch. For distribution, a Developer ID signature and notarization should be added (an Xcode Personal Team's "Apple Development" certificate is not enough). Before that, the in-app 7-Zip updater must stop writing `7zz` into the app bundle and re-signing it ad-hoc, which would break the Developer ID signature and the notarization seal; it should write only to `~/Library/Application Support/Arhivar/engine`. See roadmap item 2 (Distribution).
 - RAR can only be extracted; the unRAR license forbids creating RAR archives.
 - In-place editing is limited to 7z, ZIP, TAR and WIM; split archives cannot be edited.

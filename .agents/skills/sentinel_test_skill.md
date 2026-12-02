@@ -43,14 +43,14 @@ swift test --filter DocumentIconTests
 - Views contain no hardcoded user-visible text and icon-only buttons carry accessibility labels (`HardcodedTextGuardTests`).
 - Every document type in `Support/Info.plist` maps to one of the six `Resources/DocumentIcons/{zip,7z,rar,tar,disk,archive}.icns` files with `LSHandlerRank = Alternate`, and every imported or service archive UTI belongs to exactly one family (`DocumentIconTests`).
 
-### Step 4: Build & Verify the Universal App Bundle (When Packaging or Changing Bundle Contents)
+### Step 4: Build & Verify the App Bundle (When Packaging or Changing Bundle Contents)
 ```bash
 ./Scripts/build_app.sh && ./Scripts/verify_bundle.sh
 lipo -archs build/Arhivar.app/Contents/MacOS/Arhivar
 ```
-- `build_app.sh` builds `arm64` and `x86_64` by default (`ARCHS=native` builds for this Mac only), copies `Vendor/7-Zip/7zz`, the `.lproj` tables, document icons, `update-7zip.sh`, and license files, packages `ArhivarQuickLook.appex`, and signs ad hoc unless `SIGN_IDENTITY` is set.
-- `verify_bundle.sh` checks that `Arhivar`, `7zz`, and the Quick Look extension are executable, that every language's `.strings` files are in the app and the extension, that the extension's display name differs from the app's, that the extension links `/usr/lib/libarchive`, and `codesign --verify --deep --strict`.
-- **Expected Result:** `verify_bundle.sh` exits with code 0 after its success line, and `lipo -archs` prints both `x86_64` and `arm64`.
+- `build_app.sh` builds `arm64` by default (`ARCHS=native` builds for the host Mac), copies `Vendor/7-Zip/7zz`, the `.lproj` tables, document icons, `update-7zip.sh`, and license files, packages `ArhivarQuickLook.appex`, and signs ad hoc unless `SIGN_IDENTITY` is set.
+- `verify_bundle.sh` checks that `Arhivar`, `7zz`, and the Quick Look extension are executable and `arm64`-only, that every language's `.strings` files are in the app and the extension, that the extension's display name differs from the app's, that the extension links `/usr/lib/libarchive`, and `codesign --verify --deep --strict`.
+- **Expected Result:** `verify_bundle.sh` exits with code 0 after its success line, and `lipo -archs` prints `arm64`.
 
 ### Step 5 (Before a Release, Run by the User): Real-App Stress Round
 ```bash

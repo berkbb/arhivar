@@ -335,7 +335,7 @@ struct AppModelTests {
     @Test func failedUpdateVerificationIsReportedAndNothingIsOpened() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
-        let page = URL(string: "https://github.com/berkbb/arhivar-mac-universal/releases/tag/v9.9.0")!
+        let page = URL(string: "https://github.com/berkbb/arhivar/releases/tag/v9.9.0")!
         let release = AppRelease(version: "9.9.0", pageURL: page, downloadURL: page, signatureURL: page)
 
         await fixture.model.downloadAndVerifyAppUpdate(release: release) { _ in

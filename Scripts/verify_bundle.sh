@@ -18,6 +18,12 @@ check_file() { [ -f "$1" ] || fail "Eksik: ${1#"$APP/"}"; }
 [ -x "$APP/Contents/MacOS/Arhivar" ] || fail "Eksik ya da çalıştırılamaz: Contents/MacOS/Arhivar"
 [ -x "$APP/Contents/MacOS/7zz" ] || fail "Eksik ya da çalıştırılamaz: Contents/MacOS/7zz"
 [ -x "$APPEX/Contents/MacOS/ArhivarQuickLook" ] || fail "Eksik ya da çalıştırılamaz: Quick Look eklentisi"
+for bin in "$APP/Contents/MacOS/Arhivar" "$APP/Contents/MacOS/7zz" "$APPEX/Contents/MacOS/ArhivarQuickLook"; do
+  if [ -x "$bin" ]; then
+    ARCHS="$(lipo -archs "$bin" 2>/dev/null)"
+    [ "$ARCHS" = "arm64" ] || fail "Yalnızca arm64 değil ($ARCHS): ${bin#"$APP/"}"
+  fi
+done
 check_file "$APPEX/Contents/Info.plist"
 
 for LPROJ in "$ROOT/Resources/"*.lproj; do

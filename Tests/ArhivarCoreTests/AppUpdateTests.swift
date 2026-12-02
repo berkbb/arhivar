@@ -4,7 +4,7 @@ import Foundation
 import Testing
 @testable import ArhivarCore
 
-private let repository = "berkbb/arhivar-mac-universal"
+private let repository = "berkbb/arhivar"
 
 private func releaseJSON(
     tag: String, draft: Bool = false, prerelease: Bool = false, assets: [String], page: String? = nil, download: String? = nil
@@ -47,15 +47,15 @@ private func releaseJSON(
 /// gösterebilir. Başka site, http, file:// ya da özel URL şeması, başka depo, kullanıcı adı hilesi ve ".." kabul edilmez.
 @Test func rejectsReleaseAddressesOutsideTheRepository() throws {
     let badPages = [
-        "https://evil.example/berkbb/arhivar-mac-universal/releases/tag/v9.0.0",
-        "http://github.com/berkbb/arhivar-mac-universal/releases/tag/v9.0.0",
+        "https://evil.example/berkbb/arhivar/releases/tag/v9.0.0",
+        "http://github.com/berkbb/arhivar/releases/tag/v9.0.0",
         "file:///Applications/Calculator.app",
         "x-apple.systempreferences:com.apple.preference.security",
-        "https://github.com.evil.example/berkbb/arhivar-mac-universal/releases/tag/v9.0.0",
-        "https://github.com@evil.example/berkbb/arhivar-mac-universal/releases/tag/v9.0.0",
-        "https://github.com:8443/berkbb/arhivar-mac-universal/releases/tag/v9.0.0",
-        "https://github.com/attacker/arhivar-mac-universal/releases/tag/v9.0.0",
-        "https://github.com/berkbb/arhivar-mac-universal/releases/../../../attacker/repo/releases/tag/v9.0.0",
+        "https://github.com.evil.example/berkbb/arhivar/releases/tag/v9.0.0",
+        "https://github.com@evil.example/berkbb/arhivar/releases/tag/v9.0.0",
+        "https://github.com:8443/berkbb/arhivar/releases/tag/v9.0.0",
+        "https://github.com/attacker/arhivar/releases/tag/v9.0.0",
+        "https://github.com/berkbb/arhivar/releases/../../../attacker/repo/releases/tag/v9.0.0",
     ]
     for page in badPages {
         #expect(throws: AppUpdateChecker.CheckError.invalidData, "\(page)") {
@@ -66,19 +66,19 @@ private func releaseJSON(
         "https://evil.example/Arhivar-9.0.0.dmg",
         "file:///Applications/Calculator.app",
         "https://github.com/attacker/repo/releases/download/v9.0.0/Arhivar-9.0.0.dmg",
-        "https://github.com/berkbb/arhivar-mac-universal/releases/tag/v9.0.0",
-        "https://github.com/berkbb/arhivar-mac-universal/releases/download/../../../../attacker/x.dmg",
+        "https://github.com/berkbb/arhivar/releases/tag/v9.0.0",
+        "https://github.com/berkbb/arhivar/releases/download/../../../../attacker/x.dmg",
     ]
     for download in badDownloads {
         let release = try AppUpdateChecker.parse(releaseJSON(tag: "v9.0.0", assets: ["Arhivar-9.0.0.dmg"], download: download), repository: repository)
         #expect(release.downloadURL == nil, "\(download)")
-        #expect(release.pageURL.absoluteString == "https://github.com/berkbb/arhivar-mac-universal/releases/tag/v9.0.0")
+        #expect(release.pageURL.absoluteString == "https://github.com/berkbb/arhivar/releases/tag/v9.0.0")
     }
     // GitHub depo adlarında büyük/küçük harf ayırmaz.
     let mixedCase = try AppUpdateChecker.parse(releaseJSON(
         tag: "v9.0.0", assets: ["Arhivar-9.0.0.dmg"],
-        page: "https://github.com/BerkBB/Arhivar-Mac-Universal/releases/tag/v9.0.0",
-        download: "https://GitHub.com/BerkBB/Arhivar-Mac-Universal/releases/download/v9.0.0/Arhivar-9.0.0.dmg"
+        page: "https://github.com/BerkBB/Arhivar/releases/tag/v9.0.0",
+        download: "https://GitHub.com/BerkBB/Arhivar/releases/download/v9.0.0/Arhivar-9.0.0.dmg"
     ), repository: repository)
     #expect(mixedCase.downloadURL?.lastPathComponent == "Arhivar-9.0.0.dmg")
 }
@@ -90,8 +90,8 @@ private func releaseJSON(
     #expect(!AppUpdateChecker.isNewer("1.1", than: "1.1.0"))
     #expect(!AppUpdateChecker.isNewer("1.0.0", than: "1.0.1"))
     #expect(AppUpdateChecker.normalizedVersion("v1.2.3") == "1.2.3")
-    #expect(AppUpdateChecker.latestReleaseURL(repository: "berkbb/arhivar-mac-universal")?.absoluteString
-        == "https://api.github.com/repos/berkbb/arhivar-mac-universal/releases/latest")
+    #expect(AppUpdateChecker.latestReleaseURL(repository: "berkbb/arhivar")?.absoluteString
+        == "https://api.github.com/repos/berkbb/arhivar/releases/latest")
 }
 
 @Test func updateChecksumsParsingAndCalculation() throws {

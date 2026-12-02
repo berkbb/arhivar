@@ -5,7 +5,7 @@
 	<key>ArhivarExtractHandoff</key>
 	<integer>1</integer>
 	<key>ArhivarRepository</key>
-	<string>berkbb/arhivar-mac-universal</string>
+	<string>berkbb/arhivar</string>
 	<key>ArhivarUpdatePublicEDKey</key>
 	<string>UVeX9fORWNxY2zDuN2tfLASLUSxMpatvtNet6gj2n/w=</string>
 	<key>CFBundleDevelopmentRegion</key>

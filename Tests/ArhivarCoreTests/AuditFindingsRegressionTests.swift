@@ -6,7 +6,7 @@ import Testing
 
 /// Güvenlik denetiminde bulunan sorunların geri dönmemesi için sınamalar.
 
-private let repository = "berkbb/arhivar-mac-universal"
+private let repository = "berkbb/arhivar"
 private let packageRoot = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 

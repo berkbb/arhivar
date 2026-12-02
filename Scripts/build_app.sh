@@ -1,10 +1,10 @@
 #!/bin/bash
-# Arhivar.app paketini derler ve hazırlar (varsayılan: evrensel arm64 + x86_64).
+# Arhivar.app paketini derler ve hazırlar (Apple Silicon / arm64).
 #
 # Ortam değişkenleri:
 #   SEVENZIP_DIR  Pakete eklenecek 7-Zip klasörü (varsayılan: Vendor/7-Zip)
 #   CONFIG        debug | release (varsayılan: release)
-#   ARCHS         Derlenecek mimariler (varsayılan: "arm64 x86_64"; yalnızca bu Mac için: ARCHS=native)
+#   ARCHS         Derlenecek mimari (varsayılan: "arm64"; yalnızca bu Mac için: ARCHS=native)
 #   SIGN_IDENTITY İmza kimliği (varsayılan: "-", ad-hoc). Ör. "Developer ID Application: Ad (TAKIM)";
 #                 ad-hoc dışındaki kimliklerde noter onayı için zaman damgası eklenir.
 #
@@ -17,7 +17,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SEVENZIP_DIR="${SEVENZIP_DIR:-$ROOT/Vendor/7-Zip}"
 CONFIG="${CONFIG:-release}"
-ARCHS="${ARCHS:-arm64 x86_64}"
+ARCHS="${ARCHS:-arm64}"
 APP="$ROOT/build/Arhivar.app"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 SIGN_ARGS=(--force --sign "$SIGN_IDENTITY" --options runtime)

@@ -2311,7 +2311,7 @@ enum AppInfo {
     static var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1" }
     /// GitHub deposu ("sahip/ad"); tek kaynağı Info.plist'teki ArhivarRepository anahtarıdır.
     static var repository: String {
-        Bundle.main.object(forInfoDictionaryKey: "ArhivarRepository") as? String ?? "berkbb/arhivar-mac-universal"
+        Bundle.main.object(forInfoDictionaryKey: "ArhivarRepository") as? String ?? "berkbb/arhivar"
     }
     static var currentYear: String { String(Calendar.current.component(.year, from: .now)) }
     static var architecture: String {

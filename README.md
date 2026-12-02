@@ -1,6 +1,6 @@
 # Arhivar
 
-A native archive manager for macOS 26+, built with SwiftUI and Liquid Glass on top of 7-Zip (`7zz`). It is built as a universal app (Apple Silicon + Intel), and the 7-Zip engine ships inside the app bundle.
+A native archive manager for macOS 26+, built with SwiftUI and Liquid Glass on top of 7-Zip (`7zz`). It is built for Apple Silicon (`arm64`), and the 7-Zip engine ships inside the app bundle.
 
 <p align="center">
   <img src="docs/screenshots/welcome-dark.png" width="800" alt="Arhivar welcome screen in dark mode, with Open Archive and New Archive buttons, a drop zone and the 7-Zip 26.04 engine status">
@@ -26,9 +26,9 @@ A native archive manager for macOS 26+, built with SwiftUI and Liquid Glass on t
 
 ## Installation
 
-**Requires:** macOS 26 (Tahoe) or later. Runs on Apple Silicon and Intel Macs.
+**Requires:** macOS 26 (Tahoe) or later on Apple Silicon (`arm64`).
 
-1. Download the latest `Arhivar-<version>.dmg` from the [Releases](https://github.com/berkbb/arhivar-mac-universal/releases) page.
+1. Download the latest `Arhivar-<version>.dmg` from the [Releases](https://github.com/berkbb/arhivar/releases) page.
 2. Optionally verify the download. Download `SHA256SUMS.txt` from the same release and run this in the folder you downloaded both files to:
    ```bash
    shasum -a 256 -c SHA256SUMS.txt
@@ -60,19 +60,19 @@ sudo rm -rf /Library/Caches/com.apple.iconservices.store && killall Finder Dock
 
 Double-click in Finder:
 
-- **`Paketle.command`** (package): runs the tests and produces a universal `build/Arhivar.app` plus a `.dmg`, two Ed25519 signatures (`.dmg.sig` for versions up to 1.7.2, version-bound `.dmg.relsig` for later ones) and a `SHA256SUMS.txt` checksum file under `dist/`.
+- **`Paketle.command`** (package): runs the tests and produces an Apple Silicon (`arm64`) `build/Arhivar.app` plus a `.dmg`, two Ed25519 signatures (`.dmg.sig` for versions up to 1.7.2, version-bound `.dmg.relsig` for later ones) and a `SHA256SUMS.txt` checksum file under `dist/`.
 - **`7-Zip-Guncelle.command`** (update 7-Zip): updates `Vendor/7-Zip` and, if present, the 7-Zip copy inside `build/Arhivar.app` to the latest version.
 - **`Yayimla.command`** (publish): first shows what it will do in dry-run mode. If you confirm, it packages the release and uploads it to GitHub Releases with a `v<version>` tag. GitHub Actions is not used; everything runs on this Mac.
 
 The same tasks from the terminal:
 
 ```bash
-./Scripts/package.sh                  # tests + universal .app + .dmg + .dmg.sig + .dmg.relsig + SHA256SUMS.txt
+./Scripts/package.sh                  # tests + arm64 .app + .dmg + .dmg.sig + .dmg.relsig + SHA256SUMS.txt
 ./Scripts/package.sh --update-7zip    # update 7-Zip first, then package
 ./Scripts/build_app.sh                # build/Arhivar.app only
 ./Scripts/update-7zip.sh check        # is a newer 7-Zip available?
-./Scripts/update-7zip.sh install      # update Vendor/7-Zip (universal: arm64 + x86_64)
-./Scripts/update-7zip.sh install --app build/Arhivar.app   # --arch arm64|x86_64|universal to choose
+./Scripts/update-7zip.sh install      # update Vendor/7-Zip (arm64)
+./Scripts/update-7zip.sh install --app build/Arhivar.app
 ./Scripts/set-version.sh 1.0.1        # change the version (single source: Support/Info.plist)
 ./Scripts/release.sh --dry-run        # rehearse a release without sending anything
 ./Scripts/release.sh                  # package, tag and upload to GitHub Releases

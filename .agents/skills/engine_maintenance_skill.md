@@ -22,14 +22,14 @@ Keeps the bundled, unmodified 7-Zip (`7zz`) engine current with recorded provena
 
 ### Step 2: Install the Update (Needs the User's Approval)
 ```bash
-./Scripts/update-7zip.sh install --dest Vendor/7-Zip --arch universal          # Vendor must stay universal (arm64 + x86_64)
-./Scripts/update-7zip.sh install --dest Vendor/7-Zip --app build/Arhivar.app --arch universal   # also update a built app
+./Scripts/update-7zip.sh install --dest Vendor/7-Zip --arch arm64          # Vendor must stay arm64
+./Scripts/update-7zip.sh install --dest Vendor/7-Zip --app build/Arhivar.app --arch arm64   # also update a built app
 ```
 
-Since 7-Zip 26.06 the macOS download is split into an arm64 package (`-mac.tar.xz`) and an x86_64 package (`-mac-x64.tar.xz`); `--arch universal` downloads both, verifies both digests and merges them with `lipo`. Without `--arch`, an explicit `--dest`/`--app` target keeps a universal `7zz` universal and otherwise gets this Mac's architecture; the project default target is always universal. Confirm with `lipo -archs Vendor/7-Zip/7zz` (expected: `x86_64 arm64`) and the `archs=` line in `SOURCE.txt`; `package.sh` refuses an engine that lacks a built architecture.
+Since 7-Zip 26.06 the macOS download is split per architecture (`-mac.tar.xz` for `arm64`); `--arch arm64` downloads only `-mac.tar.xz`, verifies its digest, and ensures `7zz` is `arm64`-only (thinning older fat packages if needed). Confirm with `lipo -archs Vendor/7-Zip/7zz` (expected: `arm64`) and the `archs=` line in `SOURCE.txt`; `package.sh` refuses an engine that is not `arm64`.
 
 - `7-Zip-Guncelle.command` does the same from Finder (both targets when `build/Arhivar.app` exists).
-- Downloads the `7zNNNN-mac.tar.xz` (and, for `universal`/`x86_64`, `7zNNNN-mac-x64.tar.xz`) release asset over HTTPS only, rejects URLs outside `https://github.com/ip7z/7zip/releases/download/` (fallback: the same asset's `https://api.github.com/repos/ip7z/7zip/releases/assets/` URL when github.com fails), verifies the GitHub `sha256:` digest of each file, checks that `7zz` is a Mach-O binary with the requested architectures whose reported version matches the release tag (a slice that cannot run on this Mac is accepted on digest and `lipo` alone), replaces the binary atomically, and signs it ad hoc. For `--dest` it copies `License.txt`, `History.txt`, `readme.txt`, and `MANUAL` and records `version`, `archs`, `asset`, `url`, `sha256` (plus `asset_x64`, `url_x64`, `sha256_x64` for a merged engine) in `SOURCE.txt`; for `--app` it updates `Contents/MacOS/7zz`, `7-Zip-License.txt`, and `Manual` and re-signs the app ad hoc.
+- Downloads the `7zNNNN-mac.tar.xz` release asset over HTTPS only, rejects URLs outside `https://github.com/ip7z/7zip/releases/download/` (fallback: the same asset's `https://api.github.com/repos/ip7z/7zip/releases/assets/` URL when github.com fails), verifies the GitHub `sha256:` digest of the file, checks that `7zz` is an `arm64` Mach-O binary whose reported version matches the release tag, replaces the binary atomically, and signs it ad hoc. For `--dest` it copies `License.txt`, `History.txt`, `readme.txt`, and `MANUAL` and records `version`, `archs`, `asset`, `url`, and `sha256` in `SOURCE.txt`; for `--app` it updates `Contents/MacOS/7zz`, `7-Zip-License.txt`, and `Manual` and re-signs the app ad hoc.
 - `--force` reinstalls the current version. Never use `--no-verify` (skips the SHA-256 check) without the user's explicit decision.
 
 ### Step 3: Re-Verify the Engine Contract After an Update

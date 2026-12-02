@@ -6,7 +6,7 @@
 
 ## 1. Project Identity & Mission
 
-**Arhivar** (`arhivar-mac-universal`) is a native macOS 26 (Tahoe) universal (`arm64` + `x86_64`) archive manager built with Swift 6.2 and SwiftUI, powered by the official 7-Zip command-line engine (`7zz`) running in an isolated kernel sandbox (`sandbox-exec`).
+**Arhivar** (`arhivar`) is a native macOS 26 (Tahoe) Apple Silicon (`arm64`) archive manager built with Swift 6.2 and SwiftUI, powered by the official 7-Zip command-line engine (`7zz`) running in an isolated kernel sandbox (`sandbox-exec`).
 
 ### Constitutional Invariants (Non-Negotiable)
 

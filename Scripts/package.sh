@@ -30,7 +30,11 @@ fi
 
 if [ "$RUN_TESTS" = 1 ]; then
   echo "▸ Testler çalıştırılıyor…"
+  PREFS_BEFORE="$(mktemp -t arhivar-prefs)"
+  "$ROOT/Scripts/dev/test-preferences.sh" snapshot "$PREFS_BEFORE"
   swift test --package-path "$ROOT"
+  "$ROOT/Scripts/dev/test-preferences.sh" check "$PREFS_BEFORE"
+  rm -f "$PREFS_BEFORE"
 fi
 
 "$ROOT/Scripts/build_app.sh"

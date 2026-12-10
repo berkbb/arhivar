@@ -5,6 +5,12 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+## [1.8.1] — 2026-12-10
+
+### Changed
+
+- **Update band in every screen of the main window, with "Later":** the band announcing a new Arhivar or 7-Zip version was shown only on the welcome screen and could not be closed. It now also sits above the list while an archive is open (one line, the full text in the tooltip, so its height does not depend on the window width), and each announcement has a **Later** button (new `updateLater` key, 1:1 in `tr`, `en`, `ro`) that hides that kind and version for the rest of the session (`AppModel.dismissedUpdateBanners`, in memory only; a newer version or the next launch shows it again). The Arhivar announcement also leaves once the downloaded update has been verified and shown in Finder. What the band shows comes from `AppModel.visibleAppUpdate`, `visibleEngineUpdate` and `showsUpdateBanner`. Tests: `updateBannersHideLaterPerVersionForTheSession`, `updateBannerShowsOnWelcomeAndAboveOpenArchive`.
+
 ## [1.8.0] — 2026-12-02
 
 ### Changed

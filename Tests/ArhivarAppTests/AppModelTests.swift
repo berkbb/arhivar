@@ -358,6 +358,64 @@ struct AppModelTests {
         #expect(fixture.model.updateDownloadState == .idle)
     }
 
+    /// "Sonra" yalnızca o sürümün duyurusunu bu oturumda gizler; daha yeni sürüm ve sonraki açılış yeniden gösterir,
+    /// doğrulanıp Finder'da gösterilen indirme Arhivar duyurusunu kaldırır. Ağ kullanılmaz: durumlar elle kurulur.
+    @Test func updateBannersHideLaterPerVersionForTheSession() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let model = fixture.model
+        #expect(model.visibleAppUpdate == nil)
+        #expect(model.visibleEngineUpdate == nil)
+        #expect(!model.showsUpdateBanner)
+
+        let page = URL(string: "https://github.com/berkbb/arhivar/releases/tag/v9.9.0")!
+        let release = AppRelease(version: "9.9.0", pageURL: page, downloadURL: page)
+        model.appUpdateState = .available(release)
+        model.updateState = .available(latest: "99.01", installed: "26.00")
+        #expect(model.visibleAppUpdate == release)
+        #expect(model.visibleEngineUpdate?.latest == "99.01")
+        #expect(model.visibleEngineUpdate?.installed == "26.00")
+        #expect(model.showsUpdateBanner)
+
+        // Arhivar duyurusunu kapatmak 7-Zip duyurusuna dokunmaz.
+        model.dismissUpdateBanner(.app, version: release.version)
+        #expect(model.visibleAppUpdate == nil)
+        #expect(model.visibleEngineUpdate?.latest == "99.01")
+        #expect(model.dismissedUpdateBanners == ["app 9.9.0"])
+        model.dismissUpdateBanner(.engine, version: "99.01")
+        #expect(model.visibleEngineUpdate == nil)
+        #expect(model.dismissedUpdateBanners == ["app 9.9.0", "engine 99.01"])
+        #expect(!model.showsUpdateBanner)
+
+        // Aynı sürüm yeniden denetlenince de gizli kalır; daha yeni sürüm yeniden duyurulur.
+        model.appUpdateState = .available(release)
+        #expect(model.visibleAppUpdate == nil)
+        let newer = AppRelease(version: "9.9.1", pageURL: page, downloadURL: page)
+        model.appUpdateState = .available(newer)
+        model.updateState = .available(latest: "99.02", installed: "26.00")
+        #expect(model.visibleAppUpdate == newer)
+        #expect(model.visibleEngineUpdate?.latest == "99.02")
+
+        // 7-Zip kurulurken duyuru yerine ilerleme şeridi kalır.
+        model.updateState = .installing(version: "99.02")
+        #expect(model.visibleEngineUpdate == nil)
+        #expect(model.showsUpdateBanner)
+
+        // İndirilen dosya doğrulanıp Finder'da gösterildi: Arhivar duyurusu çekilir.
+        model.updateDownloadState = .verified(VerifiedUpdateResult(
+            fileURL: fixture.workspace.appendingPathComponent("Arhivar-9.9.1.dmg"),
+            sha256: String(repeating: "0", count: 64), signatureVerified: true, checksumVerified: true
+        ))
+        #expect(model.visibleAppUpdate == nil)
+
+        // Kapatılanlar kalıcı değildir: sonraki açılışta (yeni model) aynı sürüm yeniden duyurulur.
+        let nextLaunch = AppModel(settings: fixture.settings, defaults: fixture.defaults)
+        nextLaunch.appUpdateState = .available(release)
+        nextLaunch.updateState = .available(latest: "99.01", installed: "26.00")
+        #expect(nextLaunch.visibleAppUpdate == release)
+        #expect(nextLaunch.visibleEngineUpdate?.latest == "99.01")
+    }
+
     @Test func secondLaunchDoesNotAskAgain() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }

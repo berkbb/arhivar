@@ -159,6 +159,9 @@ final class AppModel {
     /// Arhivar'ın kendi güncelleme durumu (GitHub Releases).
     var appUpdateState: AppUpdateState = .idle
     var updateDownloadState: UpdateDownloadState = .idle
+    /// "Sonra" ile kapatılan güncelleme duyuruları (tür + sürüm, ör. "app 1.9.0", "engine 26.01"). Yalnızca bellekte
+    /// tutulur: aynı sürüm bu oturumda bir daha duyurulmaz, daha yeni sürüm ya da sonraki açılış yeniden gösterir.
+    var dismissedUpdateBanners: Set<String> = []
 
     private(set) var archiveURL: URL?
     private(set) var listing: ArchiveListing? {
@@ -524,6 +527,43 @@ final class AppModel {
 
     func revealVerifiedUpdate(_ fileURL: URL) {
         NSWorkspace.shared.activateFileViewerSelecting([fileURL])
+    }
+
+    // MARK: - Güncelleme duyurusu
+
+    enum UpdateBannerKind: String {
+        case app
+        case engine
+    }
+
+    static func updateBannerKey(_ kind: UpdateBannerKind, version: String) -> String {
+        "\(kind.rawValue) \(version)"
+    }
+
+    /// "Sonra": bu sürümün duyurusu oturum boyunca gizlenir.
+    func dismissUpdateBanner(_ kind: UpdateBannerKind, version: String) {
+        dismissedUpdateBanners.insert(Self.updateBannerKey(kind, version: version))
+    }
+
+    /// Duyurulan Arhivar sürümü; "Sonra" denmişse ya da indirilen dosya doğrulanıp Finder'da gösterildiyse nil.
+    var visibleAppUpdate: AppRelease? {
+        guard case .available(let release) = appUpdateState,
+              !dismissedUpdateBanners.contains(Self.updateBannerKey(.app, version: release.version)) else { return nil }
+        if case .verified = updateDownloadState { return nil }
+        return release
+    }
+
+    /// Duyurulan 7-Zip sürümü; "Sonra" denmişse nil. Kurulum sürerken gösterilen şerit buna bağlı değildir.
+    var visibleEngineUpdate: (latest: String, installed: String?)? {
+        guard case .available(let latest, let installed) = updateState,
+              !dismissedUpdateBanners.contains(Self.updateBannerKey(.engine, version: latest)) else { return nil }
+        return (latest, installed)
+    }
+
+    /// Ana pencerede güncelleme şeridi gösterilecek mi (duyuru ya da süren 7-Zip kurulumu)?
+    var showsUpdateBanner: Bool {
+        if case .installing = updateState { return true }
+        return visibleAppUpdate != nil || visibleEngineUpdate != nil
     }
 
     /// Motor en az bir kez denetlendi mi? Finder servisleri ve "Birlikte Aç" uygulama açılırken hemen gelebilir.

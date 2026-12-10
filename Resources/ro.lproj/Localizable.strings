@@ -189,6 +189,7 @@
 "updateFailed" = "Actualizarea a eșuat";
 "updateAutoCheck" = "Caută actualizări la pornire";
 "updateSource" = "Se descarcă de pe github.com/ip7z/7zip și se verifică prin SHA-256.";
+"updateLater" = "Mai târziu";
 "finderSection" = "Finder";
 "finderIconsRefresh" = "Reîmprospătează pictogramele Finder";
 "finderIconsConfirm" = "Repornești Finder și Dock? Ferestrele Finder deschise se vor închide.";

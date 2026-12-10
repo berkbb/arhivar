@@ -22,6 +22,14 @@ struct ContentView: View {
             ZStack {
                 if model.listing != nil {
                     ArchiveBrowserView()
+                        // Güncelleme duyurusu arşiv açıkken de görünür; karşılama ekranında WelcomeView'un içindedir.
+                        .safeAreaInset(edge: .top, spacing: 0) {
+                            if model.showsUpdateBanner {
+                                UpdateBanner(compact: true)
+                                    .padding(.horizontal, 10)
+                                    .padding(.top, 8)
+                            }
+                        }
                         .transition(.opacity)
                 } else {
                     WelcomeView()

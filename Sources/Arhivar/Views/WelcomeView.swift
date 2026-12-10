@@ -149,13 +149,15 @@ struct EngineStatusView: View {
     }
 }
 
-/// Yeni Arhivar ya da 7-Zip sürümü bulunduğunda gösterilir.
+/// Yeni Arhivar ya da 7-Zip sürümü bulunduğunda gösterilir: karşılama ekranında burada, arşiv açıkken listenin üstünde.
 struct UpdateBanner: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
+    /// Liste üstündeki şerit: metin tek satırdır (tamamı ipucunda), yüksekliği pencere genişliğine bağlı değildir.
+    var compact = false
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: compact ? 8 : 12) {
             appBanner
             engineBanner
         }
@@ -164,13 +166,12 @@ struct UpdateBanner: View {
     /// Açılıştaki otomatik denetim yalnızca Ayarlar › Gelişmiş'te görünmesin; yeni Arhivar sürümü burada da duyurulur.
     @ViewBuilder
     private var appBanner: some View {
-        if case .available(let release) = model.appUpdateState {
+        if let release = model.visibleAppUpdate {
             HStack(spacing: 14) {
                 Image(systemName: "sparkles")
                     .font(.title2)
                     .foregroundStyle(.tint)
-                Text(settings.t(.appUpdateAvailable, release.version, AppInfo.version))
-                    .font(.callout)
+                message(settings.t(.appUpdateAvailable, release.version, AppInfo.version))
                 Spacer(minLength: 8)
                 if release.canDownloadAndVerify {
                     Button(settings.t(.appUpdateDownloadAndVerify)) {
@@ -182,41 +183,56 @@ struct UpdateBanner: View {
                     Button(settings.t(.appUpdateDownload)) { model.openAppDownload() }
                         .buttonStyle(.glassProminent)
                 }
+                Button(settings.t(.updateLater)) { model.dismissUpdateBanner(.app, version: release.version) }
+                    .buttonStyle(.glass)
             }
             .padding(14)
-            .frame(maxWidth: 520)
+            .frame(maxWidth: compact ? .infinity : 520)
             .glassEffect(.regular, in: .rect(cornerRadius: 18))
         }
     }
 
     @ViewBuilder
     private var engineBanner: some View {
-        switch model.updateState {
-        case .available(let latest, let installed):
+        if let update = model.visibleEngineUpdate {
             HStack(spacing: 14) {
                 Image(systemName: "arrow.down.circle.fill")
                     .font(.title2)
                     .foregroundStyle(.tint)
-                Text(settings.t(.updateAvailable, latest, installed ?? settings.t(.unknown)))
-                    .font(.callout)
+                message(settings.t(.updateAvailable, update.latest, update.installed ?? settings.t(.unknown)))
                 Spacer(minLength: 8)
-                Button(settings.t(.updateInstall, latest)) {
+                Button(settings.t(.updateInstall, update.latest)) {
                     Task { await model.installUpdate() }
                 }
                 .buttonStyle(.glassProminent)
+                Button(settings.t(.updateLater)) { model.dismissUpdateBanner(.engine, version: update.latest) }
+                    .buttonStyle(.glass)
             }
             .padding(14)
-            .frame(maxWidth: 520)
+            .frame(maxWidth: compact ? .infinity : 520)
             .glassEffect(.regular, in: .rect(cornerRadius: 18))
-        case .installing(let version):
+        } else if case .installing(let version) = model.updateState {
             HStack(spacing: 10) {
                 ProgressView().controlSize(.small)
                 Text(settings.t(.updateInstalling, version)).font(.callout)
             }
             .padding(14)
             .glassEffect(.regular, in: .capsule)
-        default:
-            EmptyView()
+        }
+    }
+
+    /// Duyuru metni; şeritte tek satıra sığmazsa kesilir, tamamı ipucunda okunur.
+    @ViewBuilder
+    private func message(_ text: String) -> some View {
+        if compact {
+            Text(text)
+                .font(.callout)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .help(text)
+        } else {
+            Text(text)
+                .font(.callout)
         }
     }
 }

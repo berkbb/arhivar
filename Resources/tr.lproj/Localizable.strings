@@ -189,6 +189,7 @@
 "updateFailed" = "Güncelleme başarısız";
 "updateAutoCheck" = "Açılışta güncellemeleri denetle";
 "updateSource" = "github.com/ip7z/7zip adresinden indirilir ve SHA-256 ile doğrulanır.";
+"updateLater" = "Sonra";
 "finderSection" = "Finder";
 "finderIconsRefresh" = "Finder Simgelerini Yenile";
 "finderIconsConfirm" = "Finder ve Dock yeniden başlatılsın mı? Açık Finder pencereleri kapanır.";

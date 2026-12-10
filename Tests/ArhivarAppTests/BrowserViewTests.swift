@@ -92,6 +92,55 @@ struct BrowserViewTests {
         return nil
     }
 
+    /// Tablonun ilk satırının pencerede başladığı yükseklik (pencerenin üstünden uzaklık): listenin üstündeki şeritler
+    /// tabloyu aşağı iter.
+    private func tableTop(in window: NSWindow) throws -> CGFloat {
+        let content = try #require(window.contentView)
+        let tableView = try #require(table(in: content))
+        let rect = tableView.convert(tableView.rect(ofRow: 0), to: nil)
+        return window.contentLayoutRect.maxY - rect.maxY
+    }
+
+    /// Güncelleme duyurusu karşılama ekranında, arşiv açıkken de listenin üstünde çizilir; "Sonra" şeridi kaldırır.
+    @Test func updateBannerShowsOnWelcomeAndAboveOpenArchive() async throws {
+        let zip = try makeFinderZip()
+        let window = showWindow()
+        defer { cleanUp(window) }
+        let page = URL(string: "https://github.com/berkbb/arhivar/releases/tag/v9.9.0")!
+        model.updateState = .available(latest: "99.01", installed: "26.00")
+        model.appUpdateState = .available(AppRelease(version: "9.9.0", pageURL: page, downloadURL: page))
+        await render(window)
+        #expect(model.showsUpdateBanner)
+
+        await model.refreshEngine()
+        model.browserMode = .folders
+        model.openArchive(zip)
+        await settle()
+        await render(window)
+        let withBothBanners = try tableTop(in: window)
+        // Şerit metni tek satırdır: dar pencerede yüksekliği değişmez.
+        window.setContentSize(NSSize(width: 760, height: 700))
+        await render(window)
+        #expect(try tableTop(in: window) == withBothBanners)
+        window.setContentSize(NSSize(width: 1000, height: 700))
+        await render(window)
+
+        model.dismissUpdateBanner(.app, version: "9.9.0")
+        await render(window)
+        let withEngineBanner = try tableTop(in: window)
+        #expect(withEngineBanner < withBothBanners)
+
+        model.dismissUpdateBanner(.engine, version: "99.01")
+        await render(window)
+        #expect(!model.showsUpdateBanner)
+        #expect(try tableTop(in: window) < withEngineBanner)
+
+        // 7-Zip kurulurken ilerleme şeridi listenin üstünde kalır.
+        model.updateState = .installing(version: "99.01")
+        await render(window)
+        #expect(model.showsUpdateBanner)
+    }
+
     /// Klasörden yol çubuğuyla ya da ⌘↑ ile köke dönünce yeniden eklenen satırlar ortam nesnesi bulamayıp
     /// "No Observable object of type AppModel found" ile çöküyordu.
     @Test func returningToRootDoesNotCrash() async throws {

@@ -113,7 +113,7 @@ public enum LKey: String, CaseIterable, Sendable {
     case settingsEngine, settingsEnginePath, settingsEngineVersion, settingsEngineCheck, settingsEngineNotFound
     case settingsEngineUseCustom, settingsReset, settingsResetConfirm
     case updateSection, updateCheck, updateInstall, updateChecking, updateInstalling, updateAvailable
-    case updateUpToDate, updateInstalled, updateInstalledElsewhere, updateFailed, updateAutoCheck, updateSource
+    case updateUpToDate, updateInstalled, updateInstalledElsewhere, updateFailed, updateAutoCheck, updateSource, updateLater
     case finderSection, finderIconsRefresh, finderIconsConfirm, finderIconsDone, finderIconsFooter, finderIconsCacheNote
     case aboutVersion, aboutPoweredBy, aboutEngineCredit, aboutLicense, aboutAppLicense, aboutNotices, aboutCopyright
     case viewFolders, viewTree, viewModeLabel, navUp, contextQuickLook

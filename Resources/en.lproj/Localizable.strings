@@ -189,6 +189,7 @@
 "updateFailed" = "Update failed";
 "updateAutoCheck" = "Check for updates at launch";
 "updateSource" = "Downloaded from github.com/ip7z/7zip and verified with SHA-256.";
+"updateLater" = "Later";
 "finderSection" = "Finder";
 "finderIconsRefresh" = "Refresh Finder Icons";
 "finderIconsConfirm" = "Relaunch Finder and Dock? Open Finder windows will close.";

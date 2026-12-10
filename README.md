@@ -54,7 +54,7 @@ sudo rm -rf /Library/Caches/com.apple.iconservices.store && killall Finder Dock
 
 **Extracting for other apps:** Descarcator can ask Arhivar to extract downloaded archives next to themselves in the background, without opening a window (a window appears only when an archive needs a password). If the request is what started Arhivar, it quits again a few seconds after the work is done, unless you started using it in the meantime. This works through an open request only an app can send, never through a web link, and it does not depend on the Services setting. See DEVELOPMENT.md › Background Extract Here for other apps.
 
-**Updates:** **Check for Arhivar Updates…** in the Arhivar menu opens the download link when a new version is available. The 7-Zip engine is updated from inside the app with **Check for 7-Zip Updates…**.
+**Updates:** **Check for Arhivar Updates…** in the Arhivar menu opens the download link when a new version is available. The 7-Zip engine is updated from inside the app with **Check for 7-Zip Updates…**. A new Arhivar or 7-Zip version is also announced in a band in the main window: on the welcome screen, and above the list while an archive is open. **Later** hides that version until Arhivar is restarted; a newer version is announced again.
 
 ## Development
 

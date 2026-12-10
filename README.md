@@ -1,9 +1,11 @@
 # Arhivar
 
+![Swift](https://img.shields.io/badge/Swift-F05138?logo=swift&logoColor=white) ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-000000?logo=apple&logoColor=white) ![Apple Silicon](https://img.shields.io/badge/arch-arm64-blue) [![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-blue.svg)](LICENSE)
+
 A native archive manager for macOS 26+, built with SwiftUI and Liquid Glass on top of 7-Zip (`7zz`). It is built for Apple Silicon (`arm64`), and the 7-Zip engine ships inside the app bundle.
 
 <p align="center">
-  <img src="docs/screenshots/welcome-dark.png" width="800" alt="Arhivar welcome screen in dark mode, with Open Archive and New Archive buttons, a drop zone and the 7-Zip 26.04 engine status">
+  <img src="docs/screenshots/welcome-dark.png" width="850" alt="Arhivar welcome screen in dark mode, with Open Archive and New Archive buttons, a drop zone and the 7-Zip 26.04 engine status">
 </p>
 
 ## Features

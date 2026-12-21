@@ -49,7 +49,7 @@ swift test --filter DocumentIconTests
 lipo -archs build/Arhivar.app/Contents/MacOS/Arhivar
 ```
 - `build_app.sh` builds `arm64` by default (`ARCHS=native` builds for the host Mac), copies `Vendor/7-Zip/7zz`, the `.lproj` tables, document icons, `update-7zip.sh`, and license files, packages `ArhivarQuickLook.appex`, and signs ad hoc unless `SIGN_IDENTITY` is set.
-- `verify_bundle.sh` checks that `Arhivar`, `7zz`, and the Quick Look extension are executable and `arm64`-only, that every language's `.strings` files are in the app and the extension, that the extension's display name differs from the app's, that the extension links `/usr/lib/libarchive`, and `codesign --verify --deep --strict`.
+- `verify_bundle.sh` checks that `Arhivar`, `7zz`, and the Quick Look extension are executable and `arm64`-only, that `Contents/MacOS/arhivar-cli` is a relative link to `Arhivar`, that every language's `.strings` files are in the app and the extension, that the extension's display name differs from the app's, that the extension links `/usr/lib/libarchive`, and `codesign --verify --deep --strict`.
 - **Expected Result:** `verify_bundle.sh` exits with code 0 after its success line, and `lipo -archs` prints `arm64`.
 
 ### Step 5 (Before a Release, Run by the User): Real-App Stress Round

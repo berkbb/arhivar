@@ -54,7 +54,7 @@ sudo rm -rf /Library/Caches/com.apple.iconservices.store && killall Finder Dock
 
 **Finder context menu:** the "Extract Here / Open / Compress with Arhivar" items appear under right-click › **Quick Actions** or **Services**. If they are missing, enable them in System Settings › Keyboard › Keyboard Shortcuts › Services › Files and Folders.
 
-**Shortcuts:** the Shortcuts app offers three Arhivar actions: **Compress Files**, **Extract Archive** and **List Archive Contents**. They write only new files next to their input (an existing name gets a free one, nothing is replaced), and password-protected archives are refused: open those in Arhivar.
+**Shortcuts:** the Shortcuts app offers three Arhivar actions: **Compress Files**, **Extract Archive** and **List Archive Contents**. They write only new files next to their input (an existing name gets a free one, nothing is replaced), and password-protected archives are refused: open those in Arhivar. **Signed builds only:** macOS runs an app's Shortcuts actions only when the app's signature carries a Team ID (an Apple-issued signing identity). The ad-hoc signed build, the default of `Scripts/build_app.sh`, therefore leaves the actions out and the Shortcuts app does not list them; a build made with `SIGN_IDENTITY` includes them.
 
 **Command line:** the app bundle carries `arhivar-cli`, which does the same three things from a terminal or a script without opening a window:
 

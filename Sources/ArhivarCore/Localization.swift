@@ -141,6 +141,12 @@ public enum LKey: String, CaseIterable, Sendable {
     case logLevelInfo, logLevelWarning, logLevelError
     case logCategoryApp, logCategoryEngine, logCategoryArchive, logCategoryDrag, logCategoryUpdate
     case quitConfirmTitle, quitConfirmMessage, quitConfirmButton
+    // Kestirmeler eylemleri (başlık, açıklama ve parametre adları da Kestirmeler'de bu tablolardan okunur).
+    case intentCompressTitle, intentCompressDescription, intentExtractTitle, intentExtractDescription
+    case intentListTitle, intentListDescription
+    case intentFilesParameter, intentFormatParameter, intentNameParameter, intentArchiveParameter, intentFormatType
+    case intentResultCompressed, intentResultExtracted, intentResultExtractedWarnings, intentResultListed, intentResultListedCapped
+    case intentErrorEncrypted, intentErrorNoFiles, intentErrorCompressFailed, intentErrorExtractFailed, intentErrorListFailed
     case unknown
 }
 

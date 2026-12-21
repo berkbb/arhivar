@@ -357,3 +357,26 @@
 "quitConfirmTitle" = "Închideți Arhivar?";
 "quitConfirmMessage" = "În acest moment rulează o operație cu arhive. Închiderea acum o va opri.";
 "quitConfirmButton" = "Închide";
+
+/* Shortcuts actions */
+"intentCompressTitle" = "Comprimă fișierele";
+"intentCompressDescription" = "Creează o arhivă nouă lângă primul element. Fișierele existente nu sunt înlocuite niciodată, iar arhiva nu este criptată.";
+"intentExtractTitle" = "Extrage arhiva";
+"intentExtractDescription" = "Extrage arhiva lângă ea, cu verificările de siguranță ale Arhivar. Elementele existente nu sunt înlocuite niciodată; arhivele protejate prin parolă sunt refuzate.";
+"intentListTitle" = "Listează conținutul arhivei";
+"intentListDescription" = "Returnează căile elementelor din arhivă. Arhivele protejate prin parolă sunt refuzate.";
+"intentFilesParameter" = "Fișiere și dosare";
+"intentFormatParameter" = "Format";
+"intentNameParameter" = "Numele arhivei";
+"intentArchiveParameter" = "Arhivă";
+"intentFormatType" = "Formatul arhivei";
+"intentResultCompressed" = "Arhiva a fost creată.";
+"intentResultExtracted" = "Arhiva a fost extrasă.";
+"intentResultExtractedWarnings" = "Arhiva a fost extrasă cu avertismente; detaliile sunt în jurnalul Arhivar.";
+"intentResultListed" = "%ld elemente.";
+"intentResultListedCapped" = "Sunt afișate primele %1$ld din %2$ld elemente.";
+"intentErrorEncrypted" = "Această arhivă este protejată prin parolă. Deschideți-o în Arhivar.";
+"intentErrorNoFiles" = "Alegeți fișiere sau dosare de pe acest Mac.";
+"intentErrorCompressFailed" = "Arhiva nu a putut fi creată; detaliile sunt în jurnalul Arhivar.";
+"intentErrorExtractFailed" = "Arhiva nu a putut fi extrasă; detaliile sunt în jurnalul Arhivar.";
+"intentErrorListFailed" = "Arhiva nu a putut fi citită; detaliile sunt în jurnalul Arhivar.";

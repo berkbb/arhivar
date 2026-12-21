@@ -357,3 +357,26 @@
 "quitConfirmTitle" = "Quit Arhivar?";
 "quitConfirmMessage" = "An archive operation is currently running. Quitting now will stop it.";
 "quitConfirmButton" = "Quit";
+
+/* Shortcuts actions */
+"intentCompressTitle" = "Compress Files";
+"intentCompressDescription" = "Creates a new archive next to the first item. Existing files are never replaced, and the archive is not encrypted.";
+"intentExtractTitle" = "Extract Archive";
+"intentExtractDescription" = "Extracts the archive next to it with Arhivar's safety checks. Existing items are never replaced; password-protected archives are refused.";
+"intentListTitle" = "List Archive Contents";
+"intentListDescription" = "Returns the paths of the items in the archive. Password-protected archives are refused.";
+"intentFilesParameter" = "Files and Folders";
+"intentFormatParameter" = "Format";
+"intentNameParameter" = "Archive Name";
+"intentArchiveParameter" = "Archive";
+"intentFormatType" = "Archive Format";
+"intentResultCompressed" = "The archive was created.";
+"intentResultExtracted" = "The archive was extracted.";
+"intentResultExtractedWarnings" = "The archive was extracted with warnings; the details are in Arhivar's log.";
+"intentResultListed" = "%ld items.";
+"intentResultListedCapped" = "Showing the first %1$ld of %2$ld items.";
+"intentErrorEncrypted" = "This archive is password-protected. Open it in Arhivar.";
+"intentErrorNoFiles" = "Choose files or folders on this Mac.";
+"intentErrorCompressFailed" = "The archive could not be created; the details are in Arhivar's log.";
+"intentErrorExtractFailed" = "The archive could not be extracted; the details are in Arhivar's log.";
+"intentErrorListFailed" = "The archive could not be read; the details are in Arhivar's log.";

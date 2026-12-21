@@ -357,3 +357,26 @@
 "quitConfirmTitle" = "Arhivar'dan çıkılsın mı?";
 "quitConfirmMessage" = "Şu anda bir arşiv işlemi sürüyor. Şimdi çıkarsanız işlem durdurulur.";
 "quitConfirmButton" = "Çık";
+
+/* Shortcuts actions */
+"intentCompressTitle" = "Dosyaları Sıkıştır";
+"intentCompressDescription" = "İlk öğenin yanında yeni bir arşiv oluşturur. Var olan dosyaların üstüne yazılmaz ve arşiv şifrelenmez.";
+"intentExtractTitle" = "Arşivi Çıkar";
+"intentExtractDescription" = "Arşivi Arhivar'ın güvenlik denetimleriyle yanına çıkarır. Var olan öğelerin üstüne yazılmaz; parolalı arşivler reddedilir.";
+"intentListTitle" = "Arşiv İçeriğini Listele";
+"intentListDescription" = "Arşivdeki öğelerin yollarını döndürür. Parolalı arşivler reddedilir.";
+"intentFilesParameter" = "Dosyalar ve Klasörler";
+"intentFormatParameter" = "Biçim";
+"intentNameParameter" = "Arşiv Adı";
+"intentArchiveParameter" = "Arşiv";
+"intentFormatType" = "Arşiv Biçimi";
+"intentResultCompressed" = "Arşiv oluşturuldu.";
+"intentResultExtracted" = "Arşiv çıkarıldı.";
+"intentResultExtractedWarnings" = "Arşiv uyarılarla çıkarıldı; ayrıntılar Arhivar'ın günlüğünde.";
+"intentResultListed" = "%ld öğe.";
+"intentResultListedCapped" = "%2$ld öğenin ilk %1$ld tanesi gösteriliyor.";
+"intentErrorEncrypted" = "Bu arşiv parolalı. Arhivar'da açın.";
+"intentErrorNoFiles" = "Bu Mac'teki dosyaları ya da klasörleri seçin.";
+"intentErrorCompressFailed" = "Arşiv oluşturulamadı; ayrıntılar Arhivar'ın günlüğünde.";
+"intentErrorExtractFailed" = "Arşiv çıkarılamadı; ayrıntılar Arhivar'ın günlüğünde.";
+"intentErrorListFailed" = "Arşiv okunamadı; ayrıntılar Arhivar'ın günlüğünde.";

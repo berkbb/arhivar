@@ -4,7 +4,17 @@ import ArhivarCore
 @preconcurrency import QuickLookUI
 import SwiftUI
 
+/// Süreç girişi: ikili `arhivar-cli` adıyla çağrıldıysa komut satırı aracı çalışır (pencere açılmaz), yoksa uygulama açılır.
 @main
+enum ArhivarMain {
+    static func main() {
+        if let binary = CommandLineTool.realBinary(invokedAt: CommandLineTool.executablePath) {
+            CommandLineTool.main(binary: binary)
+        }
+        ArhivarApp.main()
+    }
+}
+
 struct ArhivarApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var settings = AppSettings.shared

@@ -201,6 +201,9 @@ final class AppModel {
     }
     /// Son biten işlemin sonucu; `operation` nil olmadan önce yazılır.
     private(set) var lastOperationOutcome: OperationOutcome?
+    /// Komut satırı aracı açar: işlem bitince Finder penceresi açılmaz, son arşivler listesi değişmez. Ayarlar
+    /// (`revealAfterOperation`) olduğu gibi kalır.
+    var isCommandLineTool = false
     var toast: Toast?
     var alert: AlertItem? {
         didSet {
@@ -2260,7 +2263,7 @@ final class AppModel {
         } else {
             showToast(message, systemImage: "checkmark.circle.fill", revealURL: url)
         }
-        if settings.revealAfterOperation {
+        if settings.revealAfterOperation, !isCommandLineTool {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         }
     }
@@ -2338,6 +2341,7 @@ final class AppModel {
     // MARK: - Son arşivler ve Finder
 
     private func addRecent(_ url: URL) {
+        guard !isCommandLineTool else { return }
         recentArchives.removeAll { $0 == url }
         recentArchives.insert(url, at: 0)
         recentArchives = Array(recentArchives.prefix(Self.maxRecents))

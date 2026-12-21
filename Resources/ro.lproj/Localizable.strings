@@ -380,3 +380,12 @@
 "intentErrorCompressFailed" = "Arhiva nu a putut fi creată; detaliile sunt în jurnalul Arhivar.";
 "intentErrorExtractFailed" = "Arhiva nu a putut fi extrasă; detaliile sunt în jurnalul Arhivar.";
 "intentErrorListFailed" = "Arhiva nu a putut fi citită; detaliile sunt în jurnalul Arhivar.";
+"cliUsage" = "Utilizare:\n  arhivar-cli compress [--format 7z|zip|tar.gz|tar.xz] [--name NUME] [--] FIȘIER…\n  arhivar-cli extract ARHIVĂ\n  arhivar-cli list ARHIVĂ\n  arhivar-cli version\n  arhivar-cli help\n\ncompress  Creează o arhivă nouă lângă primul element și îi afișează calea.\nextract   Extrage arhiva lângă ea și afișează calea elementului extras.\nlist      Afișează calea fiecărui element din arhivă, câte unul pe linie.\n\nElementele existente nu sunt înlocuite niciodată. Arhivele protejate cu parolă sunt refuzate; deschideți-le în Arhivar.\nCoduri de ieșire: 0 reușit, 64 utilizare greșită, 66 fișier negăsit, 70 operațiunea a eșuat, 130 oprit.";
+"cliHelpHint" = "Rulați „arhivar-cli help” pentru a vedea comenzile.";
+"cliErrorUnknownCommand" = "Comandă necunoscută: %@";
+"cliErrorUnknownOption" = "Opțiune necunoscută: %@";
+"cliErrorMissingValue" = "Opțiunea %@ are nevoie de o valoare.";
+"cliErrorUnknownFormat" = "Format necunoscut: %@. Folosiți 7z, zip, tar.gz sau tar.xz.";
+"cliErrorNoFiles" = "Dați cel puțin un fișier sau dosar de comprimat.";
+"cliErrorOneArchive" = "Dați exact o arhivă.";
+"cliErrorFileNotFound" = "Fișier negăsit: %@";

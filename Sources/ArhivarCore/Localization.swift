@@ -147,6 +147,9 @@ public enum LKey: String, CaseIterable, Sendable {
     case intentFilesParameter, intentFormatParameter, intentNameParameter, intentArchiveParameter, intentFormatType
     case intentResultCompressed, intentResultExtracted, intentResultExtractedWarnings, intentResultListed, intentResultListedCapped
     case intentErrorEncrypted, intentErrorNoFiles, intentErrorCompressFailed, intentErrorExtractFailed, intentErrorListFailed
+    // Komut satırı aracı (arhivar-cli).
+    case cliUsage, cliHelpHint, cliErrorUnknownCommand, cliErrorUnknownOption, cliErrorMissingValue, cliErrorUnknownFormat
+    case cliErrorNoFiles, cliErrorOneArchive, cliErrorFileNotFound
     case unknown
 }
 

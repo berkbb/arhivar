@@ -380,3 +380,12 @@
 "intentErrorCompressFailed" = "The archive could not be created; the details are in Arhivar's log.";
 "intentErrorExtractFailed" = "The archive could not be extracted; the details are in Arhivar's log.";
 "intentErrorListFailed" = "The archive could not be read; the details are in Arhivar's log.";
+"cliUsage" = "Usage:\n  arhivar-cli compress [--format 7z|zip|tar.gz|tar.xz] [--name NAME] [--] FILE…\n  arhivar-cli extract ARCHIVE\n  arhivar-cli list ARCHIVE\n  arhivar-cli version\n  arhivar-cli help\n\ncompress  Creates a new archive next to the first item and prints its path.\nextract   Extracts the archive next to it and prints the path of the extracted item.\nlist      Prints the path of every item in the archive, one per line.\n\nExisting items are never replaced. Password-protected archives are refused; open them in Arhivar.\nExit codes: 0 success, 64 wrong usage, 66 file not found, 70 the operation failed, 130 stopped.";
+"cliHelpHint" = "Run “arhivar-cli help” to see the commands.";
+"cliErrorUnknownCommand" = "Unknown command: %@";
+"cliErrorUnknownOption" = "Unknown option: %@";
+"cliErrorMissingValue" = "The option %@ needs a value.";
+"cliErrorUnknownFormat" = "Unknown format: %@. Use 7z, zip, tar.gz or tar.xz.";
+"cliErrorNoFiles" = "Give at least one file or folder to compress.";
+"cliErrorOneArchive" = "Give exactly one archive.";
+"cliErrorFileNotFound" = "File not found: %@";

@@ -380,3 +380,12 @@
 "intentErrorCompressFailed" = "Arşiv oluşturulamadı; ayrıntılar Arhivar'ın günlüğünde.";
 "intentErrorExtractFailed" = "Arşiv çıkarılamadı; ayrıntılar Arhivar'ın günlüğünde.";
 "intentErrorListFailed" = "Arşiv okunamadı; ayrıntılar Arhivar'ın günlüğünde.";
+"cliUsage" = "Kullanım:\n  arhivar-cli compress [--format 7z|zip|tar.gz|tar.xz] [--name AD] [--] DOSYA…\n  arhivar-cli extract ARŞİV\n  arhivar-cli list ARŞİV\n  arhivar-cli version\n  arhivar-cli help\n\ncompress  İlk öğenin yanında yeni bir arşiv oluşturur ve yolunu yazar.\nextract   Arşivi yanına çıkarır ve çıkan öğenin yolunu yazar.\nlist      Arşivdeki her öğenin yolunu satır satır yazar.\n\nVar olan öğeler hiçbir zaman değiştirilmez. Parola korumalı arşivler reddedilir; onları Arhivar'da açın.\nÇıkış kodları: 0 başarılı, 64 yanlış kullanım, 66 dosya bulunamadı, 70 işlem başarısız, 130 durduruldu.";
+"cliHelpHint" = "Komutları görmek için “arhivar-cli help” çalıştırın.";
+"cliErrorUnknownCommand" = "Bilinmeyen komut: %@";
+"cliErrorUnknownOption" = "Bilinmeyen seçenek: %@";
+"cliErrorMissingValue" = "%@ seçeneği bir değer ister.";
+"cliErrorUnknownFormat" = "Bilinmeyen biçim: %@. 7z, zip, tar.gz ya da tar.xz kullanın.";
+"cliErrorNoFiles" = "Sıkıştırılacak en az bir dosya ya da klasör verin.";
+"cliErrorOneArchive" = "Tam olarak bir arşiv verin.";
+"cliErrorFileNotFound" = "Dosya bulunamadı: %@";

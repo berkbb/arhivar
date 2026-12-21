@@ -49,6 +49,15 @@ if [ -x "$APPEX/Contents/MacOS/ArhivarQuickLook" ]; then
     || fail "Quick Look eklentisi libarchive'e bağlı değil (kum havuzunda 7zz başlatılamaz)"
 fi
 
+# Kestirmeler eylemleri: macOS, Takım Kimliği olmayan (ad-hoc) imzanın eylem bağlantısını reddeder. Böyle bir pakette meta
+# veri bulunmamalı (eylemler Kestirmeler'de görünür ama çalışmazdı); Takım Kimliği olan pakette bulunmalıdır.
+TEAM_ID="$(codesign -dv "$APP" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
+if [ -z "$TEAM_ID" ] || [ "$TEAM_ID" = "not set" ]; then
+  [ ! -e "$APP/Contents/Resources/Metadata.appintents" ] || fail "Ad-hoc imzalı pakette Kestirmeler meta verisi var (eylemler görünür ama çalışmaz)"
+else
+  [ -f "$APP/Contents/Resources/Metadata.appintents/extract.actionsdata" ] || fail "Eksik: Contents/Resources/Metadata.appintents (Kestirmeler eylemleri bulamaz)"
+fi
+
 codesign --verify --deep --strict "$APP" 2>/dev/null || fail "İmza doğrulanamadı"
 
 if [ "$FAILURES" -gt 0 ]; then

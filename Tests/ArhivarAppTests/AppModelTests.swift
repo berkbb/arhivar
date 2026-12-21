@@ -28,14 +28,16 @@ private final class Fixture {
     let model: AppModel
     let runner: CommandRunner
 
-    init() throws {
+    /// `bundle`: arayüz metinlerinin okunduğu paket. Test çalıştırıcısının paketinde çeviri tablosu yoktur (her metin
+    /// anahtarının adı olur); metnin içeriğini sınayan test deponun `Resources` klasörünü verir.
+    init(bundle: Bundle = .main) throws {
         testDefaults = try TestDefaults("ArhivarAppTests")
         workspace = FileManager.default.temporaryDirectory.appendingPathComponent(testDefaults.name, isDirectory: true)
         try FileManager.default.createDirectory(at: workspace.appendingPathComponent("kaynak/alt"), withIntermediateDirectories: true)
         try "merhaba\n".write(to: workspace.appendingPathComponent("kaynak/not.txt"), atomically: true, encoding: .utf8)
         try "alt\n".write(to: workspace.appendingPathComponent("kaynak/alt/b.txt"), atomically: true, encoding: .utf8)
 
-        settings = AppSettings(defaults: testDefaults.defaults, bundle: .main)
+        settings = AppSettings(defaults: testDefaults.defaults, bundle: bundle)
         settings.customEnginePath = engineURL?.path
         settings.revealAfterOperation = false
         // Mevcut senaryolar arşiv adıyla klasör bekler; akıllı kural ayrıca sınanır.
@@ -334,7 +336,11 @@ struct AppModelTests {
     }
 
     @Test func failedUpdateVerificationIsReportedAndNothingIsOpened() async throws {
-        let fixture = try Fixture()
+        // The alert text is checked, so the real string tables are needed: without them the message is only the key name.
+        let packageRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let fixture = try Fixture(bundle: try #require(Bundle(url: packageRoot.appendingPathComponent("Resources"))))
+        #expect(fixture.settings.t(.appUpdateVerifyFailed) != LKey.appUpdateVerifyFailed.rawValue)
         defer { fixture.cleanUp() }
         let page = URL(string: "https://github.com/berkbb/arhivar/releases/tag/v9.9.0")!
         let release = AppRelease(version: "9.9.0", pageURL: page, downloadURL: page, signatureURL: page)

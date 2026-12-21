@@ -32,6 +32,37 @@ echo "▸ Swift paketi derleniyor ($CONFIG, ${ARCHS})…"
 swift build "${BUILD_ARGS[@]}"
 BIN_DIR="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)"
 
+# Kestirmeler (App Intents) meta verisi. Derleyici sabit değerleri (*.swiftconstvalues) üretir; Xcode'un derleme sırasında
+# yaptığı gibi bunlardan Metadata.appintents paketini appintentsmetadataprocessor oluşturur. Meta veri mimariden
+# bağımsızdır; derlenen ilk mimarinin dosyaları kullanılır.
+echo "▸ Kestirmeler meta verisi üretiliyor…"
+CONFIG_DIR="$(printf '%s' "${CONFIG:0:1}" | tr '[:lower:]' '[:upper:]')${CONFIG:1}"
+if [ "$ARCHS" = "native" ]; then META_ARCH="$(uname -m)"; else META_ARCH="${ARCHS%% *}"; fi
+OBJ_DIR="$ROOT/.build/out/Intermediates.noindex/Arhivar.build/$CONFIG_DIR/Arhivar-p.build/Objects-normal/$META_ARCH"
+INTENTS_DIR="$ROOT/.build/appintents"
+rm -rf "$INTENTS_DIR"
+mkdir -p "$INTENTS_DIR"
+find "$OBJ_DIR" -maxdepth 1 -name "*.swiftconstvalues" > "$INTENTS_DIR/constvalues.txt" 2>/dev/null || true
+if [ ! -s "$INTENTS_DIR/constvalues.txt" ] || [ ! -f "$OBJ_DIR/Arhivar.SwiftFileList" ]; then
+  echo "⚠ Sabit değer dosyaları bulunamadı ($OBJ_DIR); Kestirmeler meta verisi üretilemedi." >&2
+  exit 1
+fi
+TOOLCHAIN_DIR="$(dirname "$(dirname "$(dirname "$(xcrun --find swiftc)")")")"
+MIN_MACOS="$(/usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$ROOT/Support/Info.plist")"
+xcrun appintentsmetadataprocessor \
+  --output "$INTENTS_DIR" \
+  --toolchain-dir "$TOOLCHAIN_DIR" \
+  --module-name Arhivar \
+  --sdk-root "$(xcrun --sdk macosx --show-sdk-path)" \
+  --xcode-version "$(xcodebuild -version | awk '/Build version/ { print $3 }')" \
+  --platform-family macOS \
+  --deployment-target "$MIN_MACOS" \
+  --target-triple "$META_ARCH-apple-macos$MIN_MACOS" \
+  --source-file-list "$OBJ_DIR/Arhivar.SwiftFileList" \
+  --swift-const-vals-list "$INTENTS_DIR/constvalues.txt" \
+  --force >/dev/null 2>"$INTENTS_DIR/processor.log" || { cat "$INTENTS_DIR/processor.log" >&2; exit 1; }
+[ -d "$INTENTS_DIR/Metadata.appintents" ] || { echo "⚠ Metadata.appintents üretilmedi." >&2; cat "$INTENTS_DIR/processor.log" >&2; exit 1; }
+
 if [ ! -f "$ROOT/Resources/AppIcon.icns" ]; then
   echo "▸ Uygulama simgesi çiziliyor…"
   swift "$ROOT/Scripts/make_icon.swift" "$ROOT/Resources/AppIcon.icns"
@@ -50,6 +81,7 @@ cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/"
 # Arhivar varsayılan uygulama olduğunda Finder'ın arşivlerde gösterdiği belge simgeleri (Info.plist: CFBundleTypeIconFile).
 cp "$ROOT/Resources/DocumentIcons/"*.icns "$APP/Contents/Resources/"
 cp -R "$ROOT/Resources/"*.lproj "$APP/Contents/Resources/"
+cp -R "$INTENTS_DIR/Metadata.appintents" "$APP/Contents/Resources/Metadata.appintents"
 cp "$ROOT/Scripts/update-7zip.sh" "$APP/Contents/Resources/update-7zip.sh"
 chmod 755 "$APP/Contents/Resources/update-7zip.sh"
 cp "$ROOT/LICENSE" "$APP/Contents/Resources/Arhivar-License.txt"

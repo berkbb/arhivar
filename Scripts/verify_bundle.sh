@@ -1,5 +1,5 @@
 #!/bin/bash
-# Derlenmiş Arhivar.app paketinin içeriğini denetler: 7-Zip motoru, Quick Look eklentisi, eklentinin dil
+# Derlenmiş Arhivar.app paketinin içeriğini denetler: 7-Zip motoru, komut satırı aracı, Quick Look eklentisi, eklentinin dil
 # dosyaları (kum havuzunda yalnızca kendi paketini okuyabilir), libarchive bağlantısı ve imza.
 #
 # Kullanım: verify_bundle.sh [Arhivar.app]   (varsayılan: build/Arhivar.app)
@@ -17,6 +17,8 @@ check_file() { [ -f "$1" ] || fail "Eksik: ${1#"$APP/"}"; }
 
 [ -x "$APP/Contents/MacOS/Arhivar" ] || fail "Eksik ya da çalıştırılamaz: Contents/MacOS/Arhivar"
 [ -x "$APP/Contents/MacOS/7zz" ] || fail "Eksik ya da çalıştırılamaz: Contents/MacOS/7zz"
+# Komut satırı aracı uygulamanın ikilisine giden göreli bir bağlantıdır (ayrı bir ikili değil).
+[ "$(readlink "$APP/Contents/MacOS/arhivar-cli" 2>/dev/null)" = "Arhivar" ] || fail "Eksik ya da yanlış bağlantı: Contents/MacOS/arhivar-cli"
 [ -x "$APPEX/Contents/MacOS/ArhivarQuickLook" ] || fail "Eksik ya da çalıştırılamaz: Quick Look eklentisi"
 for bin in "$APP/Contents/MacOS/Arhivar" "$APP/Contents/MacOS/7zz" "$APPEX/Contents/MacOS/ArhivarQuickLook"; do
   if [ -x "$bin" ]; then

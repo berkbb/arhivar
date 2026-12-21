@@ -76,6 +76,8 @@ echo "▸ Paket hazırlanıyor…"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/Arhivar" "$APP/Contents/MacOS/Arhivar"
+# Komut satırı aracı: uygulamanın kendi ikilisine giden bağlantı. İkili bu adla çağrılınca pencere açmaz, komutu çalıştırır.
+ln -s Arhivar "$APP/Contents/MacOS/arhivar-cli"
 cp "$ROOT/Support/Info.plist" "$APP/Contents/Info.plist"
 cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/"
 # Arhivar varsayılan uygulama olduğunda Finder'ın arşivlerde gösterdiği belge simgeleri (Info.plist: CFBundleTypeIconFile).

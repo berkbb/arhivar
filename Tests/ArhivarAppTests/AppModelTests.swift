@@ -835,13 +835,13 @@ struct AppModelTests {
     /// Eski kimliğin tercih alanı ve ~/Library kayıtları silinir; yeni kimliğin kayıtlarına ve eski kapsayıcıya dokunulmaz.
     @Test func legacyRecordsAreRemovedOnce() throws {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("arhivar-home-\(UUID().uuidString)")
-        let legacyDomain = "test.legacy.arhivar.\(UUID().uuidString)"
+        // Eski alan geçici bir klasördeki dosyaya yazılır: ada göre açılan alanı cfprefsd gecikmeli yazdığından, sonradan
+        // silinse bile kullanıcının ~/Library/Preferences klasöründe boş bir dosya kalıyordu.
+        let legacyDefaults = try TestDefaults("test.legacy.arhivar")
+        let legacyDomain = legacyDefaults.suite
         defer {
             try? FileManager.default.removeItem(at: home)
-            UserDefaults(suiteName: legacyDomain)?.removePersistentDomain(forName: legacyDomain)
-            CFPreferencesAppSynchronize(legacyDomain as CFString)
-            let leaked = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Preferences/\(legacyDomain).plist")
-            try? FileManager.default.removeItem(at: leaked)
+            legacyDefaults.remove()
         }
         let library = home.appendingPathComponent("Library")
         let legacyItems = ["Caches/net.babadogan.arhivar", "HTTPStorages/net.babadogan.arhivar", "Saved Application State/net.babadogan.arhivar.savedState"]
@@ -851,10 +851,11 @@ struct AppModelTests {
         }
         try Data().write(to: library.appendingPathComponent("HTTPStorages/net.babadogan.arhivar.binarycookies"))
         // cfprefsd'nin boşalttığı alandan geriye kalan boş plist.
-        try FileManager.default.createDirectory(at: library.appendingPathComponent("Preferences"), withIntermediateDirectories: true)
+        let leftoverPlist = library.appendingPathComponent("Preferences/\(legacyDomain).plist")
+        try FileManager.default.createDirectory(at: leftoverPlist.deletingLastPathComponent(), withIntermediateDirectories: true)
         let emptyPlist = try PropertyListSerialization.data(fromPropertyList: [String: Any](), format: .binary, options: 0)
-        try emptyPlist.write(to: library.appendingPathComponent("Preferences/\(legacyDomain).plist"))
-        UserDefaults(suiteName: legacyDomain)?.set("en", forKey: "language")
+        try emptyPlist.write(to: leftoverPlist)
+        legacyDefaults.defaults.set("en", forKey: "language")
 
         let removed = LegacyIdentityMigration.removeLegacyRecords(home: home, legacyDomain: legacyDomain)
 

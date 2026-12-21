@@ -251,6 +251,8 @@ final class AppModel {
     @ObservationIgnored private var handoffArchive: URL?
     /// `handoffArchive`'ın sonucu; çıkarma bitince okunur (nil: durduruldu ya da parola sorusu kapatıldı).
     @ObservationIgnored private var handoffStatus: ExtractHandoff.Status?
+    /// `handoffArchive`'ın çıkan öğesi (Finder'da seçilecek olan); Kestirmeler eylemi bunu sonuç olarak döndürür.
+    @ObservationIgnored private var handoffReveal: URL?
     /// İsteğin sonucunu çağırana iletir (gerçekte dağıtık bildirim; testler kaydeder).
     @ObservationIgnored var reportHandoff: (String, [ExtractHandoff.Status]) -> Void = { ExtractHandoff.post(requestID: $0, statuses: $1) }
     /// Penceresiz istekler bitti, sonuçları bildirildi ve Buraya Çıkar kuyruğu boş (bkz. `HandoffAutoQuit`).
@@ -1104,8 +1106,9 @@ final class AppModel {
     ///   - items: Görünümdeki (normalleştirilmiş) yollar; boşsa tüm arşiv.
     ///   - base: Alt klasör kuralı uygulanmadan önceki hedef klasör.
     ///   - stripping: Hedefe yazarken atılacak iç klasör yolu.
-    private func runExtract(archive: URL, items: [String], base: URL, stripping: String, password: String?) {
-        let policy = settings.overwriteMode
+    ///   - overwrite: Ayardaki aynı adlı öğe kuralı yerine kullanılacak kural (Kestirmeler: var olan hiçbir öğe ezilmez).
+    private func runExtract(archive: URL, items: [String], base: URL, stripping: String, password: String?, overwrite: OverwriteMode? = nil) {
+        let policy = overwrite ?? settings.overwriteMode
         let subfolderMode = settings.subfolderMode
         let archiveName = ArchiveNaming.baseName(of: archive)
         let isOpenArchive = archive == archiveURL
@@ -1185,7 +1188,10 @@ final class AppModel {
                 let targetItems = meaningfulChanged.isEmpty ? changed : meaningfulChanged
                 let reveal = destination == base && targetItems.count == 1 ? targetItems[0] : destination
                 let warning = warnings.isEmpty ? nil : warnings.joined(separator: "\n\n")
-                if quiet { self.handoffStatus = warning == nil ? .extracted : .warnings }
+                if quiet {
+                    self.handoffStatus = warning == nil ? .extracted : .warnings
+                    self.handoffReveal = reveal
+                }
                 self.finish(message: self.t(.toastExtracted, reveal.lastPathComponent), reveal: reveal, warning: warning, quiet: quiet)
             } catch {
                 await Self.discardStaging(staging)
@@ -1764,16 +1770,23 @@ final class AppModel {
                 serviceQueue.removeFirst()
                 // Penceresiz bir istek bu arşivi bekliyorsa çıkarma sessizdir ve sonucu o isteğe yazılır.
                 let quiet = handoffBatches.contains { $0.awaits(archive) }
+                // Kestirmeler isteği var olan hiçbir öğeyi ezmez: aynı adlı öğe ayardan bağımsız olarak yeni adla yazılır.
+                let keepsExisting = handoffBatches.contains { $0.awaits(archive) && $0.keepsExisting }
                 handoffArchive = quiet ? archive : nil
                 handoffStatus = nil
+                handoffReveal = nil
                 // Açık (ya da iç içe gezinmede en dıştaki) arşivin bilinen parolası kullanılır: parolasız deneme
                 // "yanlış parola" sayılıp açık arşivin parolasını silerdi.
-                runExtract(archive: archive, items: [], base: archive.deletingLastPathComponent(), stripping: "", password: knownPassword(for: archive))
+                runExtract(
+                    archive: archive, items: [], base: archive.deletingLastPathComponent(), stripping: "", password: knownPassword(for: archive),
+                    overwrite: keepsExisting ? .rename : nil
+                )
                 // Parola sorulursa, yeniden deneme de bitene kadar sıradakine geçme.
                 await waitUntilIdle()
-                if quiet { recordHandoff(archive, status: handoffStatus ?? .cancelled) }
+                if quiet { recordHandoff(archive, status: handoffStatus ?? .cancelled, reveal: handoffReveal) }
                 handoffArchive = nil
                 handoffStatus = nil
+                handoffReveal = nil
             }
             serviceTask = nil
             // Kuyruk boşaldı (iptal kuyruğu da boşaltır): sonucu olmayan arşivler durduruldu sayılır.
@@ -1787,6 +1800,12 @@ final class AppModel {
         /// İstekteki her dosyanın kuyruktaki karşılığı (bölünmüş arşivde ilk parça), istekteki sırayla; arşiv değilse nil.
         let archives: [URL?]
         var results: [URL: ExtractHandoff.Status] = [:]
+        /// Çıkan öğeler (yalnızca başarılı arşivler için).
+        var reveals: [URL: URL] = [:]
+        /// Kestirmeler isteği: aynı adlı öğe ezilmez (bkz. `extractHere`).
+        var keepsExisting = false
+        /// Doluysa sonuç dağıtık bildirim yerine buraya verilir (Kestirmeler eylemi).
+        var onFinish: (([ExtractHandoff.Status], [URL?]) -> Void)?
 
         func awaits(_ archive: URL) -> Bool { results[archive] == nil && archives.contains(archive) }
         var isComplete: Bool { archives.allSatisfy { $0.map { results[$0] != nil } ?? true } }
@@ -1807,10 +1826,29 @@ final class AppModel {
         reportFinishedHandoffs()
     }
 
+    /// Kestirmeler'in "Arşivi Çıkar" eylemi: penceresiz Buraya Çıkar ile aynı kuyruk ve kurallar (hazırlık klasörü,
+    /// bağlantı ayıklama, karantina, boş alan), ama var olan hiçbir öğe ezilmez. Sonuç arşivin durumu ve çıkan öğedir.
+    /// Şifreli arşivi çağıran önceden reddeder; parola sorusu yine de gerekirse Buraya Çıkar'daki gibi pencerede sorulur.
+    func extractInBackground(_ url: URL) async -> (status: ExtractHandoff.Status, item: URL?) {
+        let archive = ArchiveNaming.isArchive(url) ? ArchiveNaming.firstVolume(of: url) : nil
+        AppLog.shared.info(.archive, "Shortcuts extract request: \(archive == nil ? 0 : 1) archive(s)")
+        return await withCheckedContinuation { continuation in
+            var batch = HandoffBatch(requestID: "shortcut-" + UUID().uuidString, archives: [archive])
+            batch.keepsExisting = true
+            batch.onFinish = { statuses, items in
+                continuation.resume(returning: (statuses.first ?? .skipped, items.first ?? nil))
+            }
+            handoffBatches.append(batch)
+            extractHere(archive.map { [$0] } ?? [])
+            reportFinishedHandoffs()
+        }
+    }
+
     /// Arşivin sonucu onu bekleyen ilk isteğe yazılır (aynı arşivi isteyen sonraki istek kuyruktaki ikinci çıkarmayı bekler).
-    private func recordHandoff(_ archive: URL, status: ExtractHandoff.Status) {
+    private func recordHandoff(_ archive: URL, status: ExtractHandoff.Status, reveal: URL? = nil) {
         if let index = handoffBatches.firstIndex(where: { $0.awaits(archive) }) {
             handoffBatches[index].results[archive] = status
+            handoffBatches[index].reveals[archive] = reveal
         }
         reportFinishedHandoffs()
     }
@@ -1827,7 +1865,11 @@ final class AppModel {
             let counts = ExtractHandoff.Status.allCases.map { status in "\(statuses.filter { $0 == status }.count) \(status.rawValue)" }
             AppLog.shared.log(statuses.allSatisfy { $0 == .extracted } ? .info : .warning, .archive,
                               "Background extract request finished: " + counts.joined(separator: ", "))
-            reportHandoff(batch.requestID, statuses)
+            if let onFinish = batch.onFinish {
+                onFinish(statuses, batch.archives.map { $0.flatMap { batch.reveals[$0] } })
+            } else {
+                reportHandoff(batch.requestID, statuses)
+            }
         }
         handoffBatches = waiting
         // Sonuçlar bildirildikten sonra: bekleyen istek ve süren kuyruk yoksa penceresiz açılış kapanabilir (madde 506).
@@ -1858,7 +1900,7 @@ final class AppModel {
     /// İşlem sürerken istenen arşivin açılmasını bekler (testler için).
     var pendingOpenQueueTask: Task<Void, Never>? { pendingOpenTask }
 
-    private func waitUntilIdle() async {
+    func waitUntilIdle() async {
         while operation != nil || passwordRequest != nil {
             await operationTask?.value
             if passwordRequest != nil { try? await Task.sleep(for: .milliseconds(150)) }

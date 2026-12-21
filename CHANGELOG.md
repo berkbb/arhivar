@@ -5,6 +5,10 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+### Added
+
+- **Shortcuts actions (App Intents), on the owner's decision of 2026-12-21:** **Compress Files** (files and folders, optional format 7z / ZIP / TAR.GZ / TAR.XZ, default the app's default format when it is one of these, otherwise 7z; optional archive name; returns the new archive, written next to the first item with a free name, never encrypted), **Extract Archive** (one archive; returns the extracted folder or item; goes through the background Extract Here queue with its staging, link, quarantine and free-space checks, and never replaces existing items whatever the overwrite setting) and **List Archive Contents** (one archive; returns at most 1,000 item paths, the dialog says when the list was cut). Password-protected archives (encrypted names or items) are refused with a text that says to open them in Arhivar; no action takes a password. `Sources/Arhivar/ShortcutActions.swift`, 21 new `intent*` keys 1:1 in `tr`, `en`, `ro`; `Scripts/build_app.sh` now generates `Contents/Resources/Metadata.appintents` with `appintentsmetadataprocessor`. Tests: `ShortcutActionsTests`, `shortcutStringsAreLocalizationKeys`.
+
 ## [1.8.1] — 2026-12-10
 
 ### Changed

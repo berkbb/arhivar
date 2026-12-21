@@ -19,6 +19,7 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 ### Fixed
 
 - **Two test defects (2026-12-21):** the test of a failed update verification read its alert text from an empty string table and could not pass; it now loads the repository's string tables. The Dock progress test left "Reveal in Finder" on, so a real Finder call stopped the main run loop of the test process and the app test run ended with exit code 0 after about a third of its tests (and opened Finder during tests); the setting is now off there and the run completes.
+- **A test left a settings file behind (2026-12-21):** the test of the one-time removal of the old bundle identifier's records opened its settings domain by name, so an empty file stayed in `~/Library/Preferences` after every complete run and `Scripts/package.sh` refused to package. The test now keeps that domain in a file of its own temporary folder.
 
 ## [1.8.1] — 2026-12-10
 

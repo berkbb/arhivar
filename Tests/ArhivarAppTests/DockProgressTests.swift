@@ -24,6 +24,9 @@ struct DockProgressTests {
         let testDefaults = try TestDefaults("ArhivarDockTests")
         let settings = AppSettings(defaults: testDefaults.defaults, bundle: .main)
         settings.updateConsentAsked = true
+        // Bitince Finder'da gösterme kapalı: gerçek Finder çağrısı ana iş parçacığında iç içe bir olay döngüsü çalıştırır;
+        // ondan kalan durdurma isteği test sürecinin ana döngüsünü durdurur ve koşu, kalan testler çalışmadan 0 koduyla biter.
+        settings.revealAfterOperation = false
         let model = AppModel(settings: settings, defaults: testDefaults.defaults)
         let tile = FakeDockTile()
         model.dockProgress = DockProgress(tile: tile)

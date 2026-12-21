@@ -56,6 +56,16 @@ sudo rm -rf /Library/Caches/com.apple.iconservices.store && killall Finder Dock
 
 **Shortcuts:** the Shortcuts app offers three Arhivar actions: **Compress Files**, **Extract Archive** and **List Archive Contents**. They write only new files next to their input (an existing name gets a free one, nothing is replaced), and password-protected archives are refused: open those in Arhivar.
 
+**Command line:** the app bundle carries `arhivar-cli`, which does the same three things from a terminal or a script without opening a window:
+
+```bash
+/Applications/Arhivar.app/Contents/MacOS/arhivar-cli compress --format zip --name photos ~/Pictures/Trip
+/Applications/Arhivar.app/Contents/MacOS/arhivar-cli extract ~/Downloads/photos.zip
+/Applications/Arhivar.app/Contents/MacOS/arhivar-cli list ~/Downloads/photos.zip
+```
+
+`compress` and `extract` print the path of what they wrote, `list` prints one item path per line; messages go to standard error in the app's language. The rules are those of the Shortcuts actions: only new files are written, nothing is replaced, there is no password option and password-protected archives are refused. Exit codes: 0 success, 64 wrong usage, 66 file not found, 70 failure, 130 stopped (Ctrl-C cancels cleanly). To call it by a short name, link it into a folder on your `PATH`, for example `ln -s /Applications/Arhivar.app/Contents/MacOS/arhivar-cli /usr/local/bin/arhivar`; `arhivar-cli help` lists the commands.
+
 **Extracting for other apps:** Descarcator can ask Arhivar to extract downloaded archives next to themselves in the background, without opening a window (a window appears only when an archive needs a password). If the request is what started Arhivar, it quits again a few seconds after the work is done, unless you started using it in the meantime. This works through an open request only an app can send, never through a web link, and it does not depend on the Services setting. See DEVELOPMENT.md › Background Extract Here for other apps.
 
 **Updates:** **Check for Arhivar Updates…** in the Arhivar menu opens the download link when a new version is available. The 7-Zip engine is updated from inside the app with **Check for 7-Zip Updates…**. A new Arhivar or 7-Zip version is also announced in a band in the main window: on the welcome screen, and above the list while an archive is open. **Later** hides that version until Arhivar is restarted; a newer version is announced again.
